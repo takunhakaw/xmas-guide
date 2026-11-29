@@ -23,7 +23,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Dela+Gothic+One&family=ZCOOL+KuaiLe&text=%E5%96%9C%E6%A8%82%E6%BA%96%E6%99%82%E5%A0%B1%E5%88%B0&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
@@ -80,10 +79,17 @@
     .xmas-star { font-size: clamp(22px, 3.5vw, 44px); line-height: 1; animation: xmasStarBounce 1.2s ease-in-out infinite; }
     .xmas-tree { font-size: clamp(48px, 8vw, 96px); line-height: 1; margin-top: -4px; }
     .xmas-gifts-row { display: flex; gap: 4px; font-size: clamp(22px, 3.5vw, 42px); line-height: 1; margin-top: -4px; }
-    .xmas-deco-center { font-family: 'Reggae One', 'Dela Gothic One', 'ZCOOL KuaiLe', 'Noto Serif TC', cursive; font-size: clamp(26px, 8vw, 46px); font-weight: 400; letter-spacing: .06em; line-height: 1.15; text-align: center; white-space: nowrap;
-      background: linear-gradient(180deg, #fff6c9 0%, #f4c95d 50%, #c9922e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
-      -webkit-text-stroke: 0.6px rgba(120, 60, 10, .55); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(253, 224, 120, .45)); animation: xmasGlow 2.4s ease-in-out infinite; }
-    @keyframes xmasGlow { 0%, 100% { filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 6px rgba(253,224,120,.3)); } 50% { filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 16px rgba(253,224,120,.8)); } }
+    .xmas-deco-stage { position: relative; overflow: hidden; min-height: 120px; }
+    .xmas-deco-cluster { position: relative; z-index: 1; }
+    .xmas-meteor { position: absolute; z-index: 0; width: 90px; height: 2px; border-radius: 2px; opacity: 0; pointer-events: none;
+      background: linear-gradient(90deg, #fff 0%, rgba(253, 230, 138, .8) 25%, rgba(253, 230, 138, 0) 100%);
+      box-shadow: 0 0 8px 1px rgba(255, 255, 255, .8); transform: rotate(-35deg); animation: xmasMeteor 3.6s linear infinite; animation-delay: var(--md, 0s); }
+    @keyframes xmasMeteor {
+      0% { opacity: 0; transform: rotate(-35deg) translateX(0); }
+      8% { opacity: 1; }
+      55% { opacity: 0; transform: rotate(-35deg) translateX(-340px); }
+      100% { opacity: 0; transform: rotate(-35deg) translateX(-340px); }
+    }
     .xmas-deco-jump { display: inline-block; transform-origin: 50% 100%; animation: xmasDecoJump 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
     .xmas-deco-stage.is-excited .xmas-deco-jump { animation-duration: 0.55s; }
     @keyframes xmasDecoJump {
@@ -828,6 +834,10 @@
         <div id="hero-deco" class="md:col-span-12">
           <!-- 會跳動的聖誕樹與禮物裝飾元件 -->
           <div id="xmas-jumping-deco" class="xmas-deco-stage" aria-label="會跳動的聖誕樹與禮物">
+            <i class="xmas-meteor" style="left: 62%; top: 4%; --md: 0s;"></i>
+            <i class="xmas-meteor" style="left: 88%; top: 18%; --md: 1.3s; width: 70px;"></i>
+            <i class="xmas-meteor" style="left: 38%; top: 0%; --md: 2.4s; width: 110px;"></i>
+            <i class="xmas-meteor" style="left: 100%; top: 52%; --md: 3.1s; width: 60px;"></i>
             <div class="xmas-deco-cluster">
               <span class="xmas-star">⭐</span>
               <span class="xmas-tree xmas-deco-jump" style="--d: 0s;">🎄</span>
@@ -835,10 +845,6 @@
                 <span class="xmas-deco-jump" style="--d: 0.2s;">🎁</span>
                 <span class="xmas-deco-jump" style="--d: 0.4s;">🧸</span>
               </span>
-            </div>
-
-            <div class="xmas-deco-center">
-              <span data-editable data-edit-key="decoText">喜樂準時報到</span>
             </div>
 
             <div class="xmas-deco-cluster">
