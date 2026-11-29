@@ -22,9 +22,9 @@
   <!-- LINE／Facebook 等貼連結時的預覽卡片（可自行修改下面 content 的文字） -->
   <meta name="description" content="2026 原音頌揚・聖誕傳愛｜12/6（日）羅浮　主日禮拜、兒童主日學、下午趣味競賽，點開看即時活動資訊" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="2026 原音頌揚‧聖誕傳愛" />
-  <meta property="og:title" content="🎄 2026 原音頌揚‧聖誕傳愛" />
-  <meta property="og:description" content="12/6（日）喜樂即刻報到，點開看即時活動資訊、競猜抽好禮！" />
+  <meta property="og:site_name" content="2026 聖誕跨世代同樂日" />
+  <meta property="og:title" content="🎄 2026 聖誕跨世代同樂日" />
+  <meta property="og:description" content="12/6（日）羅浮　主日禮拜・兒童主日學・下午趣味競賽，點開看即時活動資訊、競猜抽好禮！" />
   <!-- 預覽圖片：請把 preview.jpg 放在網頁同一個資料夾（與 index.html 同層）一起上傳 -->
   <meta property="og:url" content="https://takunhakaw.github.io/xmas-guide/" />
   <meta property="og:image" content="https://takunhakaw.github.io/xmas-guide/preview.jpg" />
@@ -5936,6 +5936,7 @@
         applyStickyFromServer(live.sticky);
         applyWelcomeFromServer(live.welcome);
         applyMusicFromServer(live.music);
+        applyDanmakuFromServer(live.danmaku);
         applyTimelineFromServer(live.timeline);
         applyProphecyFromServer(live.prophecy, initial);
         updateWelcomeStatus(`已連線・${nowHMS()} 更新`);
@@ -7615,6 +7616,7 @@
         if (on) found = true;
       });
       if (!found) return key === 'sysinfo' ? null : showAdminPane('sysinfo');
+      if (key === 'danmaku' && typeof refreshDanmakuAdmin === 'function') refreshDanmakuAdmin();
       document.querySelectorAll('.admin-rail-btn').forEach(b => b.setAttribute('aria-current', b.dataset.paneBtn === key ? 'true' : 'false'));
       try {
         sessionStorage.setItem(ADMIN_PANE_KEY, key);
@@ -7751,6 +7753,45 @@
     /* ==================== 9. 心得分享與感動（先審後上雙軌循環彈幕牆） ==================== */
     const APPROVED_DANMAKU_KEY = 'xmas2026_approved_danmaku';
     const PENDING_DANMAKU_KEY = 'xmas2026_pending_danmaku';
+    const MY_DANMAKU_KEY = 'xmas2026_my_danmaku'; // 這支手機送出的留言（id＋時間），用來顯示「等待審核」
+    let danmakuSig = '';
+    function myDanmaku() { try { return JSON.parse(localStorage.getItem(MY_DANMAKU_KEY) || '[]'); } catch (e) { return []; } }
+    // 手機：由後端取得「已核准」的彈幕牆
+    function applyDanmakuFromServer(list) {
+      if (!Array.isArray(list) || isAdminAuthorized) return;
+      const sig = list.map(x => x.id).join(',');
+      if (sig === danmakuSig) return;
+      danmakuSig = sig;
+      try { localStorage.setItem(APPROVED_DANMAKU_KEY, JSON.stringify(list)); } catch (e) {}
+      renderDanmakuWall();
+      renderPendingModeration();
+    }
+    // 管理員：由後端取得待審核＋已上牆清單
+    let danmakuPendingCount = -1;
+    async function refreshDanmakuAdmin() {
+      if (!API_URL || !isAdminAuthorized) return;
+      const code = sessionStorage.getItem(ADMIN_CODE_SESSION_KEY);
+      if (!code) return;
+      const res = await apiPost({ action: 'listDanmakuPending', adminPasscode: code });
+      if (!res || !res.ok || !Array.isArray(res.pending)) return;
+      try {
+        localStorage.setItem(PENDING_DANMAKU_KEY, JSON.stringify(res.pending));
+        localStorage.setItem(APPROVED_DANMAKU_KEY, JSON.stringify(res.approved || []));
+      } catch (e) {}
+      if (danmakuPendingCount >= 0 && res.pending.length > danmakuPendingCount) showToast('📨 有新的待審核留言');
+      danmakuPendingCount = res.pending.length;
+      renderDanmakuWall();
+      renderPendingModeration();
+    }
+    setInterval(() => { if (isAdminAuthorized && !document.hidden) refreshDanmakuAdmin(); }, 7000);
+    async function moderateDanmakuRemote(id, decision) {
+      if (!API_URL) return { ok: true };
+      const code = sessionStorage.getItem(ADMIN_CODE_SESSION_KEY);
+      if (!code) { showToast('⚠️ 找不到管理員驗證資訊，請鎖定後重新登入'); return null; }
+      const res = await apiPost({ action: 'moderateDanmaku', adminPasscode: code, id, decision });
+      if (!res || !res.ok) { showToast('⚠️ ' + ((res && res.error) || '操作失敗，請確認已重新部署 Code.gs')); return null; }
+      return res;
+    }
 
     function updateCharCount() {
       const textarea = document.getElementById('ref-text');
@@ -7805,17 +7846,32 @@
       if (t2) t2.innerHTML = buildTrackHtml(row2);
     }
 
-    function submitReflection(e) {
+    let reflectionBusy = false;
+    async function submitReflection(e) {
       e.preventDefault();
       const name = document.getElementById('ref-name').value.trim();
       const text = document.getElementById('ref-text').value.trim();
-      if (!name || !text) return;
+      if (!name || !text || reflectionBusy) return;
 
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const pending = JSON.parse(localStorage.getItem(PENDING_DANMAKU_KEY) || '[]');
-      pending.unshift({ id: 'p_' + Date.now(), name, text, time: timeStr });
-      localStorage.setItem(PENDING_DANMAKU_KEY, JSON.stringify(pending));
+      if (API_URL) {
+        reflectionBusy = true;
+        const res = await apiPost({ action: 'submitDanmaku', name, text });
+        reflectionBusy = false;
+        if (!res || !res.ok || !res.item) {
+          showToast('⚠️ 送出失敗，請確認網路後再試一次（留言內容已保留）');
+          return;
+        }
+        const mine = myDanmaku();
+        mine.unshift({ id: res.item.id, ts: Date.now() });
+        try { localStorage.setItem(MY_DANMAKU_KEY, JSON.stringify(mine.slice(0, 20))); } catch (err) {}
+        if (isAdminAuthorized) refreshDanmakuAdmin();
+      } else {
+        const pending = JSON.parse(localStorage.getItem(PENDING_DANMAKU_KEY) || '[]');
+        pending.unshift({ id: 'p_' + Date.now(), name, text, time: timeStr });
+        localStorage.setItem(PENDING_DANMAKU_KEY, JSON.stringify(pending));
+      }
 
       document.getElementById('ref-text').value = '';
       updateCharCount();
@@ -7826,12 +7882,19 @@
 
     function renderPendingModeration() {
       const pending = JSON.parse(localStorage.getItem(PENDING_DANMAKU_KEY) || '[]');
-      const count = pending.length;
+      const count = isAdminAuthorized || !API_URL ? pending.length : 0;
 
       const myBadge = document.getElementById('my-pending-badge');
       if (myBadge) {
-        myBadge.classList.toggle('hidden', count === 0);
-        myBadge.textContent = `⏳ 目前共有 ${count} 則留言等待管理者審核`;
+        let mineCount;
+        if (API_URL) {
+          const approvedIds = new Set(getApprovedDanmaku().map(x => x.id));
+          mineCount = myDanmaku().filter(x => !approvedIds.has(x.id) && Date.now() - x.ts < 45 * 60 * 1000).length;
+        } else {
+          mineCount = pending.length;
+        }
+        myBadge.classList.toggle('hidden', mineCount === 0);
+        myBadge.textContent = `⏳ 你有 ${mineCount} 則留言等待管理者審核`;
       }
 
       const pill = document.getElementById('pending-count-pill');
@@ -7900,8 +7963,10 @@
       }
     }
 
-    function removeApprovedDanmaku(index) {
+    async function removeApprovedDanmaku(index) {
       const approved = JSON.parse(localStorage.getItem(APPROVED_DANMAKU_KEY) || '[]');
+      if (!approved[index]) return;
+      if (!(await moderateDanmakuRemote(approved[index].id, 'remove'))) return;
       approved.splice(index, 1);
       localStorage.setItem(APPROVED_DANMAKU_KEY, JSON.stringify(approved));
       renderDanmakuWall();
@@ -7910,10 +7975,12 @@
       showToast('已從公開祝福彈幕牆下架該則留言');
     }
 
-    function approveDanmaku(index) {
+    async function approveDanmaku(index) {
       const pending = JSON.parse(localStorage.getItem(PENDING_DANMAKU_KEY) || '[]');
-      const [item] = pending.splice(index, 1);
+      const item = pending[index];
       if (!item) return;
+      if (!(await moderateDanmakuRemote(item.id, 'approve'))) return;
+      pending.splice(index, 1);
       localStorage.setItem(PENDING_DANMAKU_KEY, JSON.stringify(pending));
 
       const approved = JSON.parse(localStorage.getItem(APPROVED_DANMAKU_KEY) || '[]');
@@ -7926,8 +7993,10 @@
       showToast('✨ 已核准並飛入公開祝福彈幕牆！');
     }
 
-    function rejectDanmaku(index) {
+    async function rejectDanmaku(index) {
       const pending = JSON.parse(localStorage.getItem(PENDING_DANMAKU_KEY) || '[]');
+      if (!pending[index]) return;
+      if (!(await moderateDanmakuRemote(pending[index].id, 'reject'))) return;
       pending.splice(index, 1);
       localStorage.setItem(PENDING_DANMAKU_KEY, JSON.stringify(pending));
       renderPendingModeration();
