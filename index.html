@@ -18,11 +18,11 @@
       } catch (e) {}
     })();
   </script>
-  <title>2026 聖誕跨世代同樂日｜年輕人專屬活動手冊與布達</title>
+  <title>2026 原音頌揚・聖誕傳愛｜聖誕小精靈的墊子手扎</title>
   <!-- LINE／Facebook 等貼連結時的預覽卡片（可自行修改下面 content 的文字） -->
   <meta name="description" content="2026 原音頌揚・聖誕傳愛｜12/6（日）敬請參與，喜樂即刻報到，點開看即時活動資訊！" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="2026 " />
+  <meta property="og:site_name" content="🎄 2026 原音頌揚・聖誕傳愛" />
   <meta property="og:title" content="🎄 2026 原音頌揚・聖誕傳愛" />
   <meta property="og:description" content="12/6（日）敬請參與，喜樂即刻報到，點開看即時活動資訊！" />
   <!-- 預覽圖片：請把 preview.jpg 放在網頁同一個資料夾（與 index.html 同層）一起上傳 -->
@@ -406,7 +406,7 @@
       scrollbar-width: none;
     }
 
-    /* 大會官方快拍與雙軌祝福彈幕橫移 Marquee */
+    /* 聖誕老人工作室官方快拍與雙軌祝福彈幕橫移 Marquee */
     @keyframes marqueeScroll {
       0% {
         transform: translateX(0);
@@ -463,7 +463,7 @@
     }
     body.ppt-projector-mode header,
     body.ppt-projector-mode nav,
-    body.ppt-projector-mode section[aria-label="大會官方快拍橫移展示"],
+    body.ppt-projector-mode section[aria-label="聖誕老人工作室快拍橫移展示"],
     body.ppt-projector-mode footer,
     body.ppt-projector-mode #ppt-control-header {
       display: none !important;
@@ -612,7 +612,7 @@
     <div class="relative flex-1 overflow-y-auto px-5" style="padding-top: max(1.25rem, env(safe-area-inset-top, 0px))">
       <div class="mx-auto flex min-h-full max-w-3xl flex-col justify-center py-4">
         <div class="text-center">
-          <span id="urgent-kicker" class="inline-block rounded-full bg-amber-300 px-4 py-1.5 text-base font-black text-xmas-darkred">🚨 大會即時布達</span>
+          <span id="urgent-kicker" class="inline-block rounded-full bg-amber-300 px-4 py-1.5 text-base font-black text-xmas-darkred">🚨 聖誕老人工作室即時布達</span>
           <div id="urgent-meta" class="mt-2 text-sm font-bold text-amber-200"></div>
         </div>
         <div id="urgent-list" class="mt-5 space-y-5"></div>
@@ -645,7 +645,7 @@
   <div id="live-notice-banner" class="fixed left-1/2 top-3 z-50 hidden w-[94%] max-w-xl -translate-x-1/2 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-xmas-darkred to-xmas-red p-3.5 text-white shadow-2xl">
     <div class="flex items-start justify-between gap-3">
       <div>
-        <span class="inline-block rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-black text-xmas-darkred">⚡ 大會即時新公告推播</span>
+        <span class="inline-block rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-black text-xmas-darkred">⚡ 聖誕老人工作室即時新公告推播</span>
         <h4 id="live-banner-title" class="mt-1 text-sm font-black"></h4>
         <p id="live-banner-body" class="mt-0.5 line-clamp-2 text-xs text-red-100"></p>
       </div>
@@ -749,7 +749,7 @@
       <img id="lightbox-img" src="" alt="現場照片大圖" class="max-h-[75vh] w-full bg-black object-contain" />
       <div class="flex items-center justify-between bg-white px-5 py-3">
         <div>
-          <span id="lightbox-tag" class="inline-block rounded-full bg-xmas-red/10 px-2.5 py-0.5 text-xs font-bold text-xmas-red">大會官方快拍</span>
+          <span id="lightbox-tag" class="inline-block rounded-full bg-xmas-red/10 px-2.5 py-0.5 text-xs font-bold text-xmas-red">聖誕老人工作室官方快拍</span>
           <p id="lightbox-caption" class="mt-1 text-sm font-bold text-gray-800"></p>
         </div>
         <span class="text-xs text-gray-400">點擊外部關閉</span>
@@ -768,7 +768,7 @@
           <button onclick="closeAdminAuthModal()" class="text-sm font-bold text-white/80 hover:text-white">✕</button>
         </div>
         <h3 class="mt-1.5 text-lg font-black">開啟 🎅 聖誕老人的工作室</h3>
-        <p class="mt-0.5 text-xs text-red-100">僅限大會籌備同工、音控與活動管理者操作</p>
+        <p class="mt-0.5 text-xs text-red-100">僅限聖誕老人工作室籌備同工、音控與活動管理者操作</p>
       </div>
       <form onsubmit="verifyAdminPasscode(event)" class="space-y-4 p-5">
         <div>
@@ -818,7 +818,7 @@
           <span data-editable data-edit-key="tag1" class="hidden sm:inline">🎄 2026 原音頌揚・聖誕傳愛｜聖誕老人工作室出品數位手冊</span>
           <span data-editable data-edit-key="tag2" class="sm:hidden">🎄 聖誕精靈的電子手札 </span>
         </span>
-        <!-- 大會操作按鈕已移至禮物後台 -->
+        <!-- 聖誕老人工作室操作按鈕已移至禮物後台 -->
       </div>
 
       <div id="hero-grid" class="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-5 md:grid-cols-12 md:items-center">
@@ -1009,15 +1009,15 @@
         </button>
         <button data-tab="timeline" onclick="switchMainTab('timeline')" class="main-tab-btn relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white px-1 py-1.5 font-bold text-gray-700 ring-1 ring-gray-200 transition hover:bg-amber-50 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3.5 sm:py-2">
           <span class="relative text-xl leading-none sm:text-sm">📅</span>
-          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">流程</span><span class="hidden sm:inline">活動流程時間軸</span></span>
+          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">流程</span><span class="hidden sm:inline">活動流程</span></span>
         </button>
         <button data-tab="ppt" onclick="switchMainTab('ppt')" class="main-tab-btn relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white px-1 py-1.5 font-bold text-gray-700 ring-1 ring-gray-200 transition hover:bg-amber-50 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3.5 sm:py-2">
           <span class="relative text-xl leading-none sm:text-sm">📖</span>
-          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">禮拜</span><span class="hidden sm:inline">上午禮拜 PPT 資料</span></span>
+          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">禮拜</span><span class="hidden sm:inline">主日手冊</span></span>
         </button>
         <button data-tab="games" onclick="switchMainTab('games')" class="main-tab-btn relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white px-1 py-1.5 font-bold text-gray-700 ring-1 ring-gray-200 transition hover:bg-amber-50 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3.5 sm:py-2">
           <span class="relative text-xl leading-none sm:text-sm">🏆</span>
-          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">競賽</span><span class="hidden sm:inline">下午趣味競賽</span></span>
+          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">競賽</span><span class="hidden sm:inline">趣味競賽</span></span>
         </button>
         <button data-tab="reflection" onclick="switchMainTab('reflection')" class="main-tab-btn relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white px-1 py-1.5 font-bold text-gray-700 ring-1 ring-gray-200 transition hover:bg-amber-50 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3.5 sm:py-2">
           <span class="relative text-xl leading-none sm:text-sm">✍️</span>
@@ -1029,18 +1029,18 @@
         </button>
         <button data-tab="map" onclick="switchMainTab('map')" class="main-tab-btn relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-white px-1 py-1.5 font-bold text-gray-700 ring-1 ring-gray-200 transition hover:bg-amber-50 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3.5 sm:py-2">
           <span class="relative text-xl leading-none sm:text-sm">🗺️</span>
-          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">場配</span><span class="hidden sm:inline">場配與路線導覽</span></span>
+          <span class="text-[11px] leading-tight sm:text-sm"><span class="sm:hidden">場配</span><span class="hidden sm:inline">路線導覽</span></span>
         </button>
       </div>
     </div>
   </nav>
 
-  <!-- 大會官方快拍自動橫移展示牆 -->
-  <section id="official-marquee-section" aria-label="大會官方快拍橫移展示" class="border-b border-amber-200/70 bg-gradient-to-r from-amber-50/90 via-white to-red-50/80 py-2 sm:py-3">
+  <!-- 聖誕老人工作室官方快拍自動橫移展示牆 -->
+  <section id="official-marquee-section" aria-label="聖誕老人工作室官方快拍橫移展示" class="border-b border-amber-200/70 bg-gradient-to-r from-amber-50/90 via-white to-red-50/80 py-2 sm:py-3">
     <div class="mx-auto mb-2 flex max-w-5xl items-center justify-between px-4 sm:px-6">
       <div class="flex items-center gap-2">
         <span class="inline-flex h-2 w-2 animate-ping rounded-full bg-xmas-red"></span>
-        <span class="text-[11px] font-black text-xmas-darkred sm:text-sm">📸 大會官方現場快拍（點擊看大圖）</span>
+        <span class="text-[11px] font-black text-xmas-darkred sm:text-sm">📸 聖誕老人工作室官方現場快拍（點擊看大圖）</span>
       </div>
     </div>
 
@@ -1056,7 +1056,7 @@
     <!-- ==================== 分頁 1：重要布達公告（極簡兩欄位 + 即時跨分頁推播） ==================== -->
     <section id="panel-notices" class="tab-panel space-y-5">
       <div class="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm">
-        <h2 class="text-lg font-black text-gray-900 sm:text-xl">📢 大會重要布達公告欄</h2>
+        <h2 class="text-lg font-black text-gray-900 sm:text-xl">📢 聖誕老人工作室重要布達公告欄</h2>
         <p class="mt-0.5 hidden text-xs text-gray-500 sm:block">
           聖誕老人工作室公告欄；點擊任一公告卡片可展開詳細內容。
         </p>
@@ -1257,7 +1257,7 @@
               <h3 data-editable class="text-[15px] font-black leading-snug text-gray-900 sm:text-lg">成績統計、頒獎</h3>
               <div class="mt-1"><span data-editable data-tl-place class="inline-block rounded-md bg-yellow-200 px-1.5 py-0.5 text-[11px] font-black text-gray-900 sm:text-xs">🏅 羅浮高中運動場</span></div>
               <p data-editable class="tl-desc tl-clamp mt-1 text-xs leading-relaxed text-gray-600 sm:text-sm">
-            各項競賽結束後，大會統計各隊成績並進行頒獎。
+            各項競賽結束後，聖誕老人工作室統計各隊成績並進行頒獎。
           </p>
             </div>
           </div>
@@ -1290,7 +1290,7 @@
               <span class="note-chevron">▼</span>
             </button>
             <div class="note-content mt-2 hidden rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs leading-relaxed text-gray-700">
-              <p data-editable>大合照由大會官方攝影組統一拍攝後上傳至頂部橫移展示牆，散場時請協助確認長輩隨身物品與接駁車班次。</p>
+              <p data-editable>大合照由聖誕老人工作室官方攝影組統一拍攝後上傳至頂部橫移展示牆，散場時請協助確認長輩隨身物品與接駁車班次。</p>
             </div>
           </div>
           </div>
@@ -1539,7 +1539,7 @@
     <section id="panel-prophecy" class="tab-panel hidden space-y-4">
       <div class="rounded-2xl border border-purple-300 bg-gradient-to-br from-indigo-950 via-purple-900 to-indigo-900 p-4 text-white shadow-md sm:p-5">
         <h2 class="text-lg font-black sm:text-xl">🔮 聖誕先知大考驗</h2>
-        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">大會會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得大會準備的小禮物！</p>
+        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的神秘禮物！</p>
       </div>
       <div id="prophecy-box"></div>
     </section>
@@ -1909,11 +1909,11 @@
 
           </section>
           <section data-pane="photos" class="admin-pane hidden space-y-4">
-        <!-- 區塊 F：大會官方照片上傳管理 -->
-        <h5 class="mb-3 text-sm font-black text-gray-900">📸 大會官方照片上傳管理（橫移展示列）</h5>
+        <!-- 區塊 F：聖誕老人工作室官方照片上傳管理 -->
+        <h5 class="mb-3 text-sm font-black text-gray-900">📸 聖誕老人工作室官方照片上傳管理（橫移展示列）</h5>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
           <div class="space-y-2.5 md:col-span-5">
-            <label class="block text-xs font-black text-gray-800">📸 大會攝影組：新增橫移展示照片</label>
+            <label class="block text-xs font-black text-gray-800">📸 聖誕老人工作室攝影組：新增橫移展示照片</label>
             <input
               id="official-photo-tag"
               type="text"
@@ -2055,7 +2055,7 @@
                 <textarea id="pa-options" rows="5" maxlength="500" placeholder="第一名&#10;第二名&#10;第三名&#10;第四名" class="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs"></textarea>
                 <label class="mt-2 block text-[11px] font-bold text-gray-700">小禮物說明（選填，會顯示給會眾）</label>
                 <input id="pa-prize" type="text" maxlength="80" placeholder="如：聖誕小禮物一份" class="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs" />
-                <label class="mt-2 block text-[11px] font-bold text-gray-700">自動截止時刻（選填，留空＝由大會手動按「截止作答」）</label>
+                <label class="mt-2 block text-[11px] font-bold text-gray-700">自動截止時刻（選填，留空＝由聖誕老人工作室手動按「截止作答」）</label>
                 <div class="mt-1 flex flex-wrap items-center gap-2">
                   <input id="pa-close-time" type="time" class="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold" />
                   <button type="button" onclick="fillCloseTime(5)" class="rounded-lg bg-gray-100 px-2.5 py-1.5 text-[11px] font-bold text-gray-700 hover:bg-gray-200">5 分鐘後</button>
@@ -4656,14 +4656,14 @@
       renderProphecyAdmin();
       updateProphecyDot();
       if (p && prophecyStatusNow(p) === 'open' && !initial && !isAdminAuthorized && prophecyToastedId !== p.id && !prophecyMine()) {
-        showToast('🔮 大會派發了新的競猜！到「先知」頁籤作答', 4500);
+        showToast('🔮 聖誕老人工作室派發了新的競猜！到「先知」頁籤作答', 4500);
       }
       if (p) prophecyToastedId = p.id;
       // 第一階段：名單公布時，答對的人收到提醒
       if (p && p.listPublished && !isAdminAuthorized && prophecyListToasted !== p.id) {
         prophecyListToasted = p.id;
         const m = prophecyMine();
-        if (!initial && m && m.choice === p.answer) showToast('🎉 恭喜答對！你在競猜中獎名單裡，等待大會抽籤', 5000);
+        if (!initial && m && m.choice === p.answer) showToast('🎉 恭喜答對！你在競猜中獎名單裡，等待聖誕老人工作室抽籤', 5000);
       }
     }
 
@@ -4935,7 +4935,7 @@
               ? list.map(x => `<div class="rounded-xl px-2.5 py-2 text-center ${pKey(x.name, x.church) === me ? 'bg-amber-300 text-indigo-950 ring-2 ring-white' : 'bg-white/10'}"><div class="text-lg font-black">${escapeHtml(x.name)}</div><div class="truncate text-[11px] ${pKey(x.name, x.church) === me ? 'text-indigo-900' : 'text-purple-200'}">${escapeHtml(x.church)}</div></div>`).join('')
               : '<div class="col-span-full text-center text-purple-200">這題沒有人答對</div>'}
           </div>
-          <div class="mt-4 text-center text-sm font-black text-amber-200">⏳ 接下來由大會從名單中抽出 1 位幸運兒</div>`;
+          <div class="mt-4 text-center text-sm font-black text-amber-200">⏳ 接下來由聖誕老人工作室從名單中抽出 1 位幸運兒</div>`;
       } else {
         const list = Array.isArray(p.correctList) ? p.correctList : [];
         const isMe = !!(mine && pKey(mine.name, mine.church) === pKey(p.winner.name, p.winner.church));
@@ -4956,7 +4956,7 @@
             const res = body.querySelector('#pt-result');
             if (!res) return;
             res.innerHTML = isMe
-              ? `<div class="p-pop text-2xl font-black text-emerald-300">🎉 恭喜你！就是你！</div><div class="mt-1 text-base font-bold text-amber-200">請向大會工作人員領取${p.prize ? '「' + escapeHtml(p.prize) + '」' : '小禮物'}</div>`
+              ? `<div class="p-pop text-2xl font-black text-emerald-300">🎉 恭喜你！就是你！</div><div class="mt-1 text-base font-bold text-amber-200">請向聖誕老人工作室工作人員領取${p.prize ? '「' + escapeHtml(p.prize) + '」' : '小禮物'}</div>`
               : `<div class="p-pop text-xl font-black text-amber-200">🎉 恭喜 ${escapeHtml(p.winner.name)}！</div>${p.prize ? `<div class="mt-1 text-sm font-bold text-purple-200">獎品：${escapeHtml(p.prize)}</div>` : ''}`;
             spawnConfetti(el, 28);
             btn.disabled = false;
@@ -5009,7 +5009,7 @@
           <div class="rounded-2xl border border-purple-200 bg-white p-8 text-center shadow-sm">
             <div class="p-float text-6xl">🔮</div>
             <div class="mt-3 text-base font-black text-gray-900">先知正在凝視水晶球…</div>
-            <p class="mt-1 text-xs text-gray-500">目前沒有競猜題目，大會派發後這裡會自動出現，記得回來看看！</p>
+            <p class="mt-1 text-xs text-gray-500">目前沒有競猜題目，聖誕老人工作室派發後這裡會自動出現，記得回來看看！</p>
           </div>`;
         return;
       }
@@ -5060,12 +5060,12 @@
         else if (st !== 'open') lines.push('<div class="rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm font-bold text-gray-600 ring-1 ring-gray-200">這支手機沒有參加本題。</div>');
 
         if (st === 'closed') lines.push('<div class="rounded-xl bg-amber-50 px-3.5 py-3 text-center text-sm font-black text-amber-900">⏳ 作答已截止，等待先知公布答案…</div>');
-        if (st === 'open' && mine) lines.push('<div class="rounded-xl bg-emerald-50 px-3.5 py-3 text-center text-sm font-black text-emerald-800">🌟 已送出！請等待大會截止與公布答案。</div>');
+        if (st === 'open' && mine) lines.push('<div class="rounded-xl bg-emerald-50 px-3.5 py-3 text-center text-sm font-black text-emerald-800">🌟 已送出！請等待聖誕老人工作室截止與公布答案。</div>');
         if (revealed) {
           const ok = mine && mine.choice === p.answer;
           lines.push(`<div class="rounded-xl bg-blue-50 px-3.5 py-3 text-sm font-bold text-blue-900 ring-1 ring-blue-200">📜 正確答案：<span class="font-black">${escapeHtml(p.options[p.answer] || '')}</span></div>`);
           if (mine) lines.push(ok
-            ? `<div class="rounded-xl bg-emerald-50 px-3.5 py-3 text-center text-sm font-black text-emerald-800 ring-1 ring-emerald-200">🎉 你猜對了！${p.listPublished ? '你在中獎名單裡，' : ''}等待大會抽出幸運兒…</div>`
+            ? `<div class="rounded-xl bg-emerald-50 px-3.5 py-3 text-center text-sm font-black text-emerald-800 ring-1 ring-emerald-200">🎉 你猜對了！${p.listPublished ? '你在中獎名單裡，' : ''}等待聖誕老人工作室抽出幸運兒…</div>`
             : '<div class="rounded-xl bg-gray-50 px-3.5 py-3 text-center text-sm font-bold text-gray-600 ring-1 ring-gray-200">這次沒有猜中，下一題再接再厲！</div>');
           // 第一階段：公布答對名單
           if (p.listPublished) {
@@ -5077,7 +5077,7 @@
                 <div class="mt-2 grid max-h-60 grid-cols-2 gap-1.5 overflow-y-auto text-xs sm:grid-cols-3">
                   ${list.length ? list.map(x => `<div class="rounded-lg px-2 py-1.5 ${pKey(x.name, x.church) === me ? 'bg-amber-200 font-black ring-2 ring-amber-400' : 'bg-white ring-1 ring-emerald-100'}"><div class="font-black text-gray-900">${escapeHtml(x.name)}</div><div class="truncate text-[10px] text-gray-500">${escapeHtml(x.church)}</div></div>`).join('') : '<div class="col-span-full text-gray-500">這題沒有人答對</div>'}
                 </div>
-                ${st !== 'drawn' && list.length ? '<div class="mt-2 text-center text-xs font-black text-emerald-800">⏳ 接下來由大會從名單中抽出 1 位幸運兒</div>' : ''}
+                ${st !== 'drawn' && list.length ? '<div class="mt-2 text-center text-xs font-black text-emerald-800">⏳ 接下來由聖誕老人工作室從名單中抽出 1 位幸運兒</div>' : ''}
               </div>`);
           }
         }
@@ -5125,7 +5125,7 @@
       const a = document.getElementById('prophecy-countdown');
       if (a) a.textContent = remain > 0 ? `⏳ 距離截止還有 ${fmtRemain(remain)}（${fmtClock(Number(p.closeAt))} 自動截止）` : '⏳ 已截止';
       const b = document.getElementById('pa-countdown');
-      if (b) b.textContent = remain > 0 ? `⏰ 自動截止：${fmtClock(Number(p.closeAt))}（還有 ${fmtRemain(remain)}）` : p && Number(p.closeAt) > 0 ? `⏰ 已於 ${fmtClock(Number(p.closeAt))} 自動截止` : '⏰ 未設定自動截止（由大會手動按「截止作答」）';
+      if (b) b.textContent = remain > 0 ? `⏰ 自動截止：${fmtClock(Number(p.closeAt))}（還有 ${fmtRemain(remain)}）` : p && Number(p.closeAt) > 0 ? `⏰ 已於 ${fmtClock(Number(p.closeAt))} 自動截止` : '⏰ 未設定自動截止（由聖誕老人工作室手動按「截止作答」）';
     }
     setInterval(() => {
       if (!prophecyState) return;
@@ -5138,7 +5138,7 @@
       }
     }, 1000);
 
-    /* ---------- 人名拉霸動畫（大會抽籤畫面與手機共用） ---------- */
+    /* ---------- 人名拉霸動畫（聖誕老人工作室抽籤畫面與手機共用） ---------- */
     // 停止順序：第二個字先停 → 第三個字 → …→ 最後第一個字 → 最後是教會
     // 名字超過 6 個字（外文名等）時，改成「整個名字」一軸拉霸，避免畫面太擠
     const SLOT_FALLBACK_CHARS = '王李張林陳黃吳劉蔡楊許鄭謝郭洪邱曾廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓阮馬董溫唐藍石蔣古紀姚連馮歐程湯田康姜汪白鄒尤巫黎涂龔嚴韓袁金童陸夏柳邵';
@@ -5237,7 +5237,7 @@
           <div class="text-xs font-black text-amber-800">🎁 本題幸運兒</div>
           <div class="mt-1 text-3xl font-black text-xmas-darkred">${escapeHtml(p.winner.name)}</div>
           <div class="mt-0.5 text-sm font-bold text-gray-700">${escapeHtml(p.winner.church)}</div>
-          ${isMe ? `<div class="mt-2 text-sm font-black text-emerald-700">🎉 恭喜你！就是你！請向大會工作人員領取${p.prize ? '「' + escapeHtml(p.prize) + '」' : '小禮物'}</div>` : (p.prize ? `<div class="mt-2 text-xs font-bold text-amber-900">獎品：${escapeHtml(p.prize)}</div>` : '')}
+          ${isMe ? `<div class="mt-2 text-sm font-black text-emerald-700">🎉 恭喜你！就是你！請向聖誕老人工作室工作人員領取${p.prize ? '「' + escapeHtml(p.prize) + '」' : '小禮物'}</div>` : (p.prize ? `<div class="mt-2 text-xs font-bold text-amber-900">獎品：${escapeHtml(p.prize)}</div>` : '')}
         </div>`;
       if (phoneSlot) { phoneSlot.cancel(); phoneSlot = null; }
       if (localStorage.getItem(PROPHECY_SEEN_KEY) === seenKey) { stage.innerHTML = result(); return; }
@@ -5481,7 +5481,7 @@
       updateProphecyCountdowns();
     }
 
-    /* 抽籤畫面（大會手機／大螢幕）：先整名快速轉動 → 名字拆成一個字一軸 → 第二字、第三字…、第一字依序停下 → 最後停教會 */
+    /* 抽籤畫面（聖誕老人工作室手機／大螢幕）：先整名快速轉動 → 名字拆成一個字一軸 → 第二字、第三字…、第一字依序停下 → 最後停教會 */
     let pdTimer = null;
     let pdSlot = null;
     function closeProphecyDraw() {
@@ -6310,14 +6310,14 @@
       }
     }
 
-    /* ==================== 5. 大會官方快拍橫移展示牆 ==================== */
+    /* ==================== 5. 聖誕老人工作室官方快拍橫移展示牆 ==================== */
     function createSvgPlaceholder(bg1, bg2, emoji, title) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
         <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
         <rect width="480" height="300" fill="url(#g)"/>
         <text x="240" y="135" font-size="64" text-anchor="middle">${emoji}</text>
         <text x="240" y="195" font-family="sans-serif" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">${title}</text>
-        <text x="240" y="228" font-family="sans-serif" font-size="14" fill="#fde68a" text-anchor="middle">2026 聖誕跨世代同樂日・大會官方攝影組</text>
+        <text x="240" y="228" font-family="sans-serif" font-size="14" fill="#fde68a" text-anchor="middle">2026 聖誕跨世代同樂日・聖誕老人工作室官方攝影組</text>
       </svg>`;
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
     }
@@ -6402,7 +6402,7 @@
     function handleOfficialPhotoUpload(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
-      const tag = document.getElementById('official-photo-tag').value.trim() || '大會官方快拍';
+      const tag = document.getElementById('official-photo-tag').value.trim() || '聖誕老人工作室官方快拍';
       const customCaption = document.getElementById('official-photo-caption').value.trim();
 
       files.forEach((file, idx) => {
@@ -6424,7 +6424,7 @@
               caption: customCaption || `${tag} 現場精選畫面 #${idx + 1}`
             });
             renderMarqueePhotos();
-            showToast('已新增照片至大會橫移展示牆！');
+            showToast('已新增照片至聖誕老人工作室橫移展示牆！');
           };
           img.src = e.target.result;
         };
@@ -7103,7 +7103,7 @@
       const box = document.getElementById('game-tabs');
       if (!box) return;
       if (!gamesData.length) {
-        box.innerHTML = '<div class="py-6 text-center text-sm font-bold text-gray-500">📅 下午賽程尚未公布，請稍後等待大會公布！</div>';
+        box.innerHTML = '<div class="py-6 text-center text-sm font-bold text-gray-500">📅 下午賽程尚未公布，請稍後等待聖誕老人工作室公布！</div>';
         return;
       }
       const groups = [];
@@ -7877,7 +7877,7 @@
       updateCharCount();
       renderPendingModeration();
       broadcastSync('DANMAKU_UPDATE', {});
-      showToast('📨 已送出！待大會管理者審核通過後即會登上祝福彈幕');
+      showToast('📨 已送出！待聖誕老人工作室管理者審核通過後即會登上祝福彈幕');
     }
 
     function renderPendingModeration() {
