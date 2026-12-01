@@ -195,6 +195,10 @@
     #timeline-container .tl-card[role="button"]:active { opacity: 0.85; }
     .tl-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .tl-detail { display: none; }
+
+    .tl-removed { display: none !important; }
+    .tl-admin-only { display: none; }
+    body.edit-mode .tl-admin-only { display: inline-flex; }
     body.edit-mode .tl-detail { display: block; margin-top: 0.75rem; }
     body.edit-mode .tl-clamp { display: block; -webkit-line-clamp: unset; }
     .tl-card { flex: 1; min-width: 0; }
@@ -1120,6 +1124,8 @@
             <button onclick="filterTimeline('morning')" data-tfilter="morning" class="tl-filter-btn rounded-lg px-2.5 py-1 text-gray-600">上午禮拜</button>
             <button onclick="filterTimeline('afternoon')" data-tfilter="afternoon" class="tl-filter-btn rounded-lg px-2.5 py-1 text-gray-600">下午競賽</button>
           </div>
+          <button onclick="openTlForm(-1)" class="tl-admin-only items-center rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white shadow">➕ 新增流程</button>
+          <button id="tl-restore-btn" onclick="restoreTlRows()" class="tl-admin-only hidden items-center rounded-xl bg-gray-200 px-3 py-1.5 text-xs font-black text-gray-700">↩️ 還原已刪除</button>
         </div>
       </div>
 
@@ -1335,6 +1341,21 @@
           </div>
           </div>
         </div>
+      </div>
+
+      <!-- 場復清潔分工 -->
+      <div id="cleanup-card" class="rounded-3xl border-2 border-emerald-300 bg-white p-4 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🧹</span>
+          <div>
+            <h3 class="text-base font-black text-emerald-900">活動後場復・清潔分工</h3>
+            <p class="text-[11px] text-gray-500">選擇你的教會，只看自己負責的區域</p>
+          </div>
+        </div>
+        <select id="cleanup-church" onchange="renderCleanup()" class="mt-3 w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm font-black text-emerald-900">
+          <option value="">👀 顯示全部</option>
+        </select>
+        <div id="cleanup-list" class="mt-3 space-y-3"></div>
       </div>
     </section>
 
@@ -1680,6 +1701,9 @@
           </div>
           <div id="stage-schedule-inputs" class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
           <div class="mt-2.5 flex flex-wrap justify-end gap-2">
+            <button onclick="addStageRow()" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50">
+              ➕ 新增時段
+            </button>
             <button onclick="testStageReminder()" class="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-50">
               🔔 預覽提醒視窗
             </button>
@@ -3875,18 +3899,45 @@
           <div class="flex items-center gap-2 rounded-xl border border-amber-200 bg-white p-2">
             <input type="time" id="st-time-${i}" value="${st.time}" class="rounded-lg border border-gray-300 px-2 py-1 text-xs font-black text-xmas-darkred" />
             <input type="text" id="st-title-${i}" value="${escapeHtml(st.title)}" class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-bold text-gray-800" />
+            <button type="button" onclick="removeStageRow(${i})" aria-label="刪除此時段" class="shrink-0 rounded-lg bg-red-100 px-2 py-1 text-xs font-black text-xmas-red hover:bg-red-200">🗑️</button>
           </div>
         `
         )
         .join('');
     }
 
-    async function saveStageSchedule() {
+    function readStageInputs() {
       stageSchedule = stageSchedule.map((st, i) => ({
         ...st,
         time: document.getElementById(`st-time-${i}`)?.value || st.time,
         title: document.getElementById(`st-title-${i}`)?.value.trim() || st.title
       }));
+    }
+    function addStageRow() {
+      if (stageSchedule.length >= 12) { showToast('時段最多 12 個'); return; }
+      readStageInputs();
+      const last = stageSchedule[stageSchedule.length - 1];
+      stageSchedule.push({ time: last ? last.time : '17:00', title: '新時段（請修改名稱與時間）', activeBadge: '🎄 新時段進行中' });
+      renderStageScheduleInputs();
+      showToast('已新增時段，修改後請按「套用」');
+    }
+    function removeStageRow(i) {
+      if (stageSchedule.length <= 1) { showToast('至少需保留 1 個時段'); return; }
+      readStageInputs();
+      stageSchedule.splice(i, 1);
+      renderStageScheduleInputs();
+      showToast('已刪除，請按「套用」才會同步到手機');
+    }
+
+    async function saveStageSchedule() {
+      stageSchedule = stageSchedule.map((st, i) => ({
+        ...st,
+        time: document.getElementById(`st-time-${i}`)?.value || st.time,
+        title: document.getElementById(`st-title-${i}`)?.value.trim() || st.title,
+        activeBadge: st.activeBadge || ('🎄 ' + (document.getElementById(`st-title-${i}`)?.value.trim() || st.title) + ' 進行中')
+      }));
+      stageSchedule.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      renderStageScheduleInputs();
       await pushStageSchedule('已套用並即時同步最新倒數時程！');
     }
 
@@ -4468,6 +4519,8 @@
         const v = tlRead(el).slice(0, 600);
         if (k && v !== tlDefaults[k]) o[k] = v;
       });
+      const ss = tlStructStr();
+      if (ss) o._struct = ss;
       return o;
     }
     function tlApply(overrides) {
@@ -4482,6 +4535,134 @@
       try { return JSON.parse(localStorage.getItem(TIMELINE_TEXTS_KEY) || 'null'); } catch (e) { return null; }
     }
 
+
+    /* ==================== 活動流程：新增／刪除項目 ==================== */
+    let tlStruct = { hidden: [], extras: [] };
+    function tlStructParse(s) {
+      try {
+        const o = JSON.parse(s || 'null');
+        if (o && typeof o === 'object') return { hidden: Array.isArray(o.hidden) ? o.hidden.map(Number).filter(n => n >= 0) : [], extras: Array.isArray(o.extras) ? o.extras.slice(0, 20) : [] };
+      } catch (e) {}
+      return { hidden: [], extras: [] };
+    }
+    function tlStructStr() {
+      return tlStruct.hidden.length || tlStruct.extras.length ? JSON.stringify(tlStruct) : '';
+    }
+    function tlRowsDefault() {
+      return Array.from(document.querySelectorAll('#timeline-container > .tl-row:not([data-tl-extra])'));
+    }
+    function renderTlStruct() {
+      const box = document.getElementById('timeline-container');
+      if (!box) return;
+      box.querySelectorAll('[data-tl-extra]').forEach(e => e.remove());
+      const rows = tlRowsDefault();
+      rows.forEach((r, i) => {
+        if (!r.querySelector('.tl-del-btn')) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tl-admin-only tl-del-btn absolute right-1 top-1 z-10 rounded-lg bg-red-100 px-2 py-0.5 text-[11px] font-black text-xmas-red shadow';
+          b.textContent = '🗑️ 刪除';
+          b.onclick = ev => { ev.stopPropagation(); deleteTlRow(Number(r.dataset.tlRow)); };
+          const card = r.querySelector('.tl-card');
+          if (card) card.appendChild(b);
+        }
+        r.dataset.tlRow = i;
+        r.classList.toggle('tl-removed', tlStruct.hidden.includes(i));
+      });
+      tlStruct.extras.forEach((x, xi) => {
+        const el = document.createElement('div');
+        el.dataset.period = x.p === 'afternoon' ? 'afternoon' : 'morning';
+        el.dataset.tlExtra = String(xi);
+        el.className = 'tl-item tl-row';
+        const notes = String(x.n || '').split('\n').filter(Boolean);
+        el.innerHTML = `
+          <div class="tl-left"><div class="flex w-full flex-col items-center rounded-xl bg-emerald-700 px-1 py-1.5 text-center text-[11px] font-black leading-tight text-white sm:px-2 sm:text-xs"><span data-tl-start>${escapeHtml(x.s || '')}</span><span class="opacity-70">│</span><span data-tl-end>${escapeHtml(x.e || '')}</span></div></div>
+          <div class="tl-card relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-2.5 shadow-sm sm:p-4" onclick="openTlModal(this, event)" role="button" tabindex="0">
+            <span class="pointer-events-none absolute -right-1 -top-1 select-none text-lg opacity-30">❄️</span>
+            <div class="flex items-start gap-2 sm:gap-3">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xl ring-2 ring-amber-200 sm:h-11 sm:w-11 sm:text-2xl" data-tl-icon>${escapeHtml(x.ic || '🎄')}</div>
+              <div class="min-w-0 flex-1 text-left">
+                <h3 class="text-[15px] font-black leading-snug text-gray-900 sm:text-lg">${escapeHtml(x.t || '')}</h3>
+                <div class="mt-1"><span data-tl-place class="inline-block rounded-md bg-yellow-200 px-1.5 py-0.5 text-[11px] font-black text-gray-900 sm:text-xs">${escapeHtml(x.pl || '')}</span></div>
+                <p class="tl-desc tl-clamp mt-1 text-xs leading-relaxed text-gray-600 sm:text-sm">${escapeHtml(x.d || '')}</p>
+              </div>
+            </div>
+            <div class="mt-1.5 text-right text-[11px] font-black text-amber-700">查看詳情 ›</div>
+            <div class="tl-detail">${notes.length ? `<div class="mt-3 border-t border-dashed border-gray-200 pt-2.5"><div class="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs leading-relaxed text-gray-700"><div class="mb-1 font-black text-amber-900">⚠️ 注意事項</div><ul class="list-disc space-y-1 pl-4">${notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul></div></div>` : ''}</div>
+            <div class="tl-admin-only absolute right-1 top-1 z-10 gap-1">
+              <button type="button" onclick="event.stopPropagation(); openTlForm(${xi})" class="rounded-lg bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-900 shadow">✏️ 編輯</button>
+              <button type="button" onclick="event.stopPropagation(); deleteTlExtra(${xi})" class="rounded-lg bg-red-100 px-2 py-0.5 text-[11px] font-black text-xmas-red shadow">🗑️ 刪除</button>
+            </div>`.replace(/<\/div>\s*$/, '') + '</div>';
+        // 依開始時間插入到適當位置
+        const start = String(x.s || '99:99');
+        const next = Array.from(box.querySelectorAll(':scope > .tl-row')).find(r => {
+          const s = (r.querySelector('[data-tl-start]') || {}).textContent || '';
+          return r !== el && s.trim() > start;
+        });
+        if (next) box.insertBefore(el, next); else box.appendChild(el);
+      });
+      const rb = document.getElementById('tl-restore-btn');
+      if (rb) { rb.classList.toggle('hidden', !tlStruct.hidden.length); rb.textContent = '↩️ 還原已刪除（' + tlStruct.hidden.length + '）'; }
+    }
+    function tlStructChanged() {
+      renderTlStruct();
+      commitTimelineTexts();
+    }
+    function deleteTlRow(i) {
+      if (!confirm('確定要刪除這個流程項目？（之後可按「還原已刪除」找回）')) return;
+      if (!tlStruct.hidden.includes(i)) tlStruct.hidden.push(i);
+      tlStructChanged();
+    }
+    function restoreTlRows() {
+      tlStruct.hidden = [];
+      tlStructChanged();
+      showToast('已還原所有刪除的流程項目');
+    }
+    function deleteTlExtra(xi) {
+      if (!confirm('確定要刪除這個新增的流程項目？')) return;
+      tlStruct.extras.splice(xi, 1);
+      tlStructChanged();
+    }
+    function openTlForm(xi) {
+      const x = xi >= 0 ? tlStruct.extras[xi] : { p: 'morning', s: '', e: '', ic: '🎄', t: '', pl: '📍 ', d: '', n: '' };
+      if (xi < 0 && tlStruct.extras.length >= 20) { showToast('新增項目最多 20 個'); return; }
+      const f = (id, label, val, extra) => `<label class="block text-[11px] font-black text-gray-700">${label}${extra || ''}</label>`;
+      const old = document.getElementById('tl-form-modal'); if (old) old.remove();
+      const el = document.createElement('div');
+      el.id = 'tl-form-modal';
+      el.className = 'fixed inset-0 z-[60] flex items-end justify-center bg-black/55 sm:items-center sm:p-4';
+      el.innerHTML = `<div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-4 shadow-2xl sm:rounded-3xl">
+        <div class="text-base font-black text-gray-900">${xi >= 0 ? '✏️ 編輯流程項目' : '➕ 新增流程項目'}</div>
+        <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <div><label class="text-[11px] font-black text-gray-700">開始時間</label><input id="tlf-s" type="time" value="${escapeHtml(x.s)}" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5" /></div>
+          <div><label class="text-[11px] font-black text-gray-700">結束時間</label><input id="tlf-e" type="time" value="${escapeHtml(x.e)}" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5" /></div>
+          <div><label class="text-[11px] font-black text-gray-700">時段分類</label><select id="tlf-p" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5"><option value="morning" ${x.p !== 'afternoon' ? 'selected' : ''}>上午禮拜</option><option value="afternoon" ${x.p === 'afternoon' ? 'selected' : ''}>下午競賽</option></select></div>
+          <div><label class="text-[11px] font-black text-gray-700">圖示（emoji）</label><input id="tlf-ic" type="text" maxlength="4" value="${escapeHtml(x.ic)}" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5" /></div>
+        </div>
+        <label class="mt-2 block text-[11px] font-black text-gray-700">標題</label>
+        <input id="tlf-t" type="text" maxlength="60" value="${escapeHtml(x.t)}" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label class="mt-2 block text-[11px] font-black text-gray-700">地點</label>
+        <input id="tlf-pl" type="text" maxlength="60" value="${escapeHtml(x.pl)}" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label class="mt-2 block text-[11px] font-black text-gray-700">簡介</label>
+        <textarea id="tlf-d" rows="3" maxlength="200" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm">${escapeHtml(x.d)}</textarea>
+        <label class="mt-2 block text-[11px] font-black text-gray-700">注意事項（一行一項，可留空）</label>
+        <textarea id="tlf-n" rows="3" maxlength="300" class="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm">${escapeHtml(x.n)}</textarea>
+        <div class="mt-3 flex justify-end gap-2">
+          <button type="button" onclick="document.getElementById('tl-form-modal').remove()" class="rounded-xl bg-gray-100 px-4 py-2 text-xs font-black text-gray-700">取消</button>
+          <button type="button" onclick="saveTlForm(${xi})" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white">儲存</button>
+        </div></div>`;
+      document.body.appendChild(el);
+    }
+    function saveTlForm(xi) {
+      const v = id => (document.getElementById(id).value || '').trim();
+      const item = { p: v('tlf-p'), s: v('tlf-s'), e: v('tlf-e'), ic: v('tlf-ic') || '🎄', t: v('tlf-t'), pl: v('tlf-pl'), d: v('tlf-d'), n: v('tlf-n') };
+      if (!item.s || !item.t) { showToast('請填寫開始時間與標題'); return; }
+      if (xi >= 0) tlStruct.extras[xi] = item; else tlStruct.extras.push(item);
+      document.getElementById('tl-form-modal').remove();
+      tlStructChanged();
+      showToast('✅ 已儲存流程項目');
+    }
+
     function initTimelineSave() {
       const box = document.getElementById('timeline-container');
       if (!box) return;
@@ -4490,7 +4671,8 @@
         tlDefaults['tl' + i] = tlRead(el);
       });
       const saved = tlStored();
-      if (saved && saved.texts) tlApply(saved.texts);
+      if (saved && saved.texts) { tlApply(saved.texts); tlStruct = tlStructParse(saved.texts._struct); }
+      renderTlStruct();
       box.addEventListener('input', () => {
         if (!isAdminAuthorized) return;
         clearTimeout(tlTimer);
@@ -4552,6 +4734,8 @@
       if (prev && ver && prev.updatedAt === ver) return;
       localStorage.setItem(TIMELINE_TEXTS_KEY, JSON.stringify({ texts: t.texts, updatedAt: ver }));
       tlApply(t.texts);
+      tlStruct = tlStructParse(t.texts._struct);
+      renderTlStruct();
     }
 
     /* ==================== 資料備份與還原 ==================== */
@@ -6648,6 +6832,63 @@
       if (res && res.ok) { await applyPhotosFromServer(Date.now(), true); showToast('已移除照片'); }
       else showToast('移除失敗：' + ((res && res.error) || '連線失敗'));
     }
+
+
+    /* ==================== 場復清潔分工 ==================== */
+    const CLEANUP_KEY = 'xmas2026_cleanup_church';
+    const CLEANUP_DATA = [
+      { n: 1, place: '羅浮國小 4F 活動中心', rows: [
+        { area: '廁所', churches: ['華陵', '角板'], note: '請輪流尋查與清潔' },
+        { area: '1F-4F 樓梯／電梯', churches: ['烏內'], note: '' },
+        { area: '會場收椅子及搬椅子至羅浮高中操場', churches: ['光輝', '拉卡'], note: '請將椅子分別放置帳棚中（接籠帳 30 格）' },
+        { area: '會場掃地', churches: ['比亞外'], note: '有污漬請拖地清潔' },
+        { area: '垃圾與廚餘分類', churches: ['奎輝', '砂崙子'], note: '請確實做好垃圾分類，並帶至大樓指定集中場。（奎輝要帶掃把及畚箕）' }
+      ] },
+      { n: 2, place: '羅浮高中 4F 視聽教室、1F 會議室、1F 自習室', all: '請主責區兒主同工分配該層使用場地（會場／走廊／廁所…等）之清潔。\n12/06 增加加拉教會幫忙清潔。', churches: ['加拉'] },
+      { n: 3, place: '羅浮國小 4F 活動中心、青年場地', all: '12/06 增加加拉教會幫忙清潔。', churches: ['加拉'] },
+      { n: 4, place: '羅浮高中', rows: [
+        { area: '操場', churches: ['巴陵', '頭角', '羅浮', '哈凱'], note: '活動進行間，請教會隨時留意垃圾是否已滿，並隨時做好分類後，並送至大會垃圾集中場所。' },
+        { area: '1F 穿堂、走廊（禮物擺放區、校門口）', churches: ['高義', '高邊'], note: '本區域部分需掃地' },
+        { area: '1F 廁所', churches: ['可愛', '鐵立庫'], note: '活動進行間，請教會輪流清潔。' },
+        { area: '垃圾（分類）', churches: ['三民', '哈嘎灣', '爺亨', '嘎拉賀'], note: '請將垃圾帶至指定場所進行分類，後請按主責同工陳惠民牧師／楊誠淨長老（奎輝教會）指示，請教會派員隨貨車將垃圾載至區公所指定放置處。' }
+      ] }
+    ];
+    function cleanupChurches() {
+      const s = new Set();
+      CLEANUP_DATA.forEach(g => { (g.rows || []).forEach(r => r.churches.forEach(c => s.add(c))); (g.churches || []).forEach(c => s.add(c)); });
+      return Array.from(s);
+    }
+    function renderCleanup() {
+      const sel = document.getElementById('cleanup-church');
+      const box = document.getElementById('cleanup-list');
+      if (!sel || !box) return;
+      if (sel.options.length <= 1) {
+        cleanupChurches().forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c + '教會'; sel.appendChild(o); });
+        try { sel.value = localStorage.getItem(CLEANUP_KEY) || ''; } catch (e) {}
+      }
+      const me = sel.value;
+      try { localStorage.setItem(CLEANUP_KEY, me); } catch (e) {}
+      const hit = c => me && c === me;
+      const html = CLEANUP_DATA.map(g => {
+        let rows = g.rows || [];
+        if (me) rows = rows.filter(r => r.churches.includes(me));
+        const allMatch = g.all && (!me || (g.churches || []).includes(me) || !g.churches);
+        if (me && !rows.length && !(g.all && (g.churches || []).includes(me))) return '';
+        const body = rows.map(r => `
+          <div class="rounded-xl border ${me ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 bg-gray-50'} p-2.5">
+            <div class="text-sm font-black text-gray-900">${escapeHtml(r.area)}</div>
+            <div class="mt-1 flex flex-wrap gap-1">${r.churches.map(c => `<span class="rounded-full px-2 py-0.5 text-[11px] font-black ${hit(c) ? 'bg-xmas-red text-white' : 'bg-emerald-100 text-emerald-900'}">${escapeHtml(c)}</span>`).join('')}</div>
+            ${r.note ? `<p class="mt-1.5 text-xs leading-relaxed text-gray-700">📌 ${escapeHtml(r.note)}</p>` : ''}
+          </div>`).join('');
+        const chips = g.all && g.churches ? `<div class="flex flex-wrap gap-1">${g.churches.map(c => `<span class="rounded-full px-2 py-0.5 text-[11px] font-black ${hit(c) ? 'bg-xmas-red text-white' : 'bg-emerald-100 text-emerald-900'}">${escapeHtml(c)}</span>`).join('')}</div>` : '';
+        const allTxt = g.all && allMatch ? chips + `<p class="whitespace-pre-wrap rounded-xl bg-amber-50 p-2.5 text-xs font-bold leading-relaxed text-amber-900">${escapeHtml(g.all)}</p>` : '';
+        return `<div class="rounded-2xl border border-gray-200 p-3">
+          <div class="mb-2 flex items-start gap-2"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">${g.n}</span><div class="text-sm font-black text-gray-900">${escapeHtml(g.place)}</div></div>
+          <div class="space-y-2">${body}${allTxt}</div></div>`;
+      }).join('');
+      box.innerHTML = html || '<div class="rounded-xl border border-dashed border-gray-300 p-4 text-center text-xs text-gray-500">此教會目前沒有分配清潔區域</div>';
+    }
+    window.addEventListener('DOMContentLoaded', renderCleanup);
 
     /* ==================== 6. 時間軸篩選與注意事項收合 ==================== */
     function toggleNoteBox(btn) {
