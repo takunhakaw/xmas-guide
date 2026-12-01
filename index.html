@@ -6199,7 +6199,7 @@
               <span class="notice-arrow mt-1 shrink-0 rounded-full bg-red-50 px-2 py-1 text-xs font-bold text-xmas-red">${item.expanded ? '收合 ▲' : '展開 ▼'}</span>
             </button>
             <div class="notice-detail ${item.expanded ? '' : 'hidden'} border-t border-gray-100 bg-amber-50/30 px-4 py-3 text-sm leading-relaxed text-gray-700">
-              <p>${escapeHtml(item.body)}</p>
+              <p class="whitespace-pre-wrap">${escapeHtml(item.body)}</p>
             </div>
             ${
               canDelete
@@ -6382,7 +6382,7 @@
       document.getElementById('modal-notice-body').innerHTML = `
         <div class="rounded-2xl border border-red-200 bg-red-50/70 p-4">
           <span class="inline-block rounded bg-xmas-red px-2 py-0.5 text-[11px] font-black text-white">${escapeHtml(notice.tag)}</span>
-          <p class="mt-2 text-sm leading-relaxed text-gray-800">${escapeHtml(notice.body)}</p>
+          <p class="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-800">${escapeHtml(notice.body)}</p>
         </div>
       `;
       const badge = document.getElementById('notice-badge');
