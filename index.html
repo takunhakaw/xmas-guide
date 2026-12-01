@@ -1578,7 +1578,7 @@
     <section id="panel-prophecy" class="tab-panel hidden space-y-4">
       <div class="rounded-2xl border border-purple-300 bg-gradient-to-br from-indigo-950 via-purple-900 to-indigo-900 p-4 text-white shadow-md sm:p-5">
         <h2 class="text-lg font-black sm:text-xl">🔮 聖誕先知大考驗</h2>
-        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的✨小小✨神秘禮物🎁！(禮物限量呦~)</p>
+        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的✨小小✨神秘禮物🎁！(限量呦)</p>
       </div>
       <div id="prophecy-box"></div>
     </section>
@@ -6102,6 +6102,7 @@
         applyMusicFromServer(live.music);
         applyDanmakuFromServer(live.danmaku);
         applyPptRemoteFromServer(live.pptRemote === undefined ? undefined : live.pptRemote);
+        applyPhotosFromServer(live.photosV);
         applyTimelineFromServer(live.timeline);
         applyProphecyFromServer(live.prophecy, initial);
         updateWelcomeStatus(`已連線・${nowHMS()} 更新`);
@@ -6487,6 +6488,7 @@
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
     }
 
+    const PHOTOS_CACHE_KEY = 'xmas2026_official_photos_v1';
     let officialPhotos = [
       {
         src: createSvgPlaceholder('#991B1B', '#14532D', '⛪', '羅浮國小・主日敬拜恩典時刻'),
@@ -6510,6 +6512,47 @@
       }
     ];
 
+    const defaultOfficialPhotos = officialPhotos.slice();
+    let photosServerV = -1;
+    let photosSyncing = false;
+    function setOfficialPhotos(list) {
+      officialPhotos = list && list.length ? list : defaultOfficialPhotos.slice();
+      renderMarqueePhotos();
+    }
+    try {
+      const pc = JSON.parse(localStorage.getItem(PHOTOS_CACHE_KEY) || 'null');
+      if (pc && Array.isArray(pc.photos) && pc.photos.length) { officialPhotos = pc.photos; photosServerV = pc.v || 0; }
+    } catch (e) {}
+    async function applyPhotosFromServer(v, force) {
+      if (v === undefined || photosSyncing) return;
+      v = Number(v) || 0;
+      if (!force && v === photosServerV) return;
+      photosSyncing = true;
+      try {
+        const res = await apiGet({ action: 'photos' });
+        if (res && res.ok && Array.isArray(res.photos)) {
+          photosServerV = Number(res.v) || v;
+          setOfficialPhotos(res.photos);
+          try {
+            if (res.photos.length) localStorage.setItem(PHOTOS_CACHE_KEY, JSON.stringify({ v: photosServerV, photos: res.photos }));
+            else localStorage.removeItem(PHOTOS_CACHE_KEY);
+          } catch (e) {}
+        }
+      } finally { photosSyncing = false; }
+    }
+    function compressPhoto(img) {
+      const attempts = [[640, 0.72], [560, 0.65], [480, 0.6], [420, 0.55], [360, 0.5]];
+      let out = '';
+      for (const [w, q] of attempts) {
+        const s = Math.min(1, w / img.width);
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', q);
+        if (out.length <= 44000) break;
+      }
+      return out;
+    }
     function renderMarqueePhotos() {
       const track = document.getElementById('official-marquee-track');
       const adminList = document.getElementById('organizer-photo-list');
@@ -6564,47 +6607,46 @@
       lb.classList.remove('flex');
     }
 
-    function handleOfficialPhotoUpload(event) {
+    async function handleOfficialPhotoUpload(event) {
       const files = Array.from(event.target.files || []);
+      event.target.value = '';
       if (!files.length) return;
       const tag = document.getElementById('official-photo-tag').value.trim() || '聖誕老人工作室官方快拍';
       const customCaption = document.getElementById('official-photo-caption').value.trim();
-
-      files.forEach((file, idx) => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxW = 720;
-            const scale = Math.min(1, maxW / img.width);
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-            officialPhotos.unshift({
-              src: compressedDataUrl,
-              tag: tag,
-              caption: customCaption || `${tag} 現場精選畫面 #${idx + 1}`
-            });
-            renderMarqueePhotos();
-            showToast('已新增照片至聖誕老人工作室橫移展示牆！');
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-      event.target.value = '';
+      const code = sessionStorage.getItem(ADMIN_CODE_SESSION_KEY);
+      let ok = 0, fail = 0, lastErr = '';
+      showToast(`上傳中（${files.length} 張）…`);
+      for (let idx = 0; idx < files.length; idx++) {
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = e => {
+              const img = new Image();
+              img.onerror = reject;
+              img.onload = () => resolve(compressPhoto(img));
+              img.src = e.target.result;
+            };
+            reader.readAsDataURL(files[idx]);
+          });
+          const res = await apiPost({
+            action: 'addPhoto', adminPasscode: code, data: dataUrl, tag,
+            caption: customCaption || `${tag} 現場精選畫面`
+          });
+          if (res && res.ok) ok++; else { fail++; lastErr = (res && res.error) || '連線失敗'; }
+        } catch (err) { fail++; lastErr = '圖片讀取失敗'; }
+      }
+      if (ok) await applyPhotosFromServer(Date.now(), true);
+      showToast(fail ? `已上傳 ${ok} 張，${fail} 張失敗：${lastErr}` : `✅ 已上傳 ${ok} 張，所有手機會自動同步`);
     }
 
-    function removeOfficialPhoto(index) {
-      if (officialPhotos.length <= 1) {
-        showToast('橫移展示列至少需保留 1 張照片');
-        return;
-      }
-      officialPhotos.splice(index, 1);
-      renderMarqueePhotos();
+    async function removeOfficialPhoto(index) {
+      const item = officialPhotos[index];
+      if (!item) return;
+      if (!item.id) { showToast('這是預設示意照片，上傳實際照片後會自動取代'); return; }
+      const res = await apiPost({ action: 'removePhoto', adminPasscode: sessionStorage.getItem(ADMIN_CODE_SESSION_KEY), id: item.id });
+      if (res && res.ok) { await applyPhotosFromServer(Date.now(), true); showToast('已移除照片'); }
+      else showToast('移除失敗：' + ((res && res.error) || '連線失敗'));
     }
 
     /* ==================== 6. 時間軸篩選與注意事項收合 ==================== */
