@@ -4733,6 +4733,61 @@
     }
 
 
+    /* ==================== 新版網頁自動更新 ==================== */
+    // 原理：定時向伺服器詢問網頁檔的「最後修改時間」，比手機目前載入的這一份更新，就自動重新載入。
+    // 為避免打斷操作：管理員、正在輸入、公告遮罩、競猜全螢幕、手機 PPT 全螢幕時會先等待。
+    const AUTOUPDATE_GUARD_KEY = 'xmas2026_autoupdate_guard';
+    let autoUpdatePending = false;
+    function doAutoReload() {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('_r', String(Date.now()));
+        window.location.replace(u.toString());
+      } catch (e) { window.location.reload(); }
+    }
+    function canAutoReloadNow() {
+      if (document.hidden) return false;
+      if (typeof isAdminAuthorized !== 'undefined' && isAdminAuthorized) return false;
+      const ae = document.activeElement;
+      if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return false;
+      if (ae && ae.isContentEditable) return false;
+      const vis = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+      if (vis('urgent-overlay') || vis('prophecy-takeover') || vis('mandatory-notice-modal')) return false;
+      const receiver = typeof isReceiverMode === 'function' && isReceiverMode();
+      if (!receiver && document.body.classList.contains('ppt-phone-full')) return false;
+      return true;
+    }
+    async function checkForNewVersion() {
+      if (!/^https?:$/.test(window.location.protocol)) return;
+      if (!autoUpdatePending) {
+        try {
+          const u = new URL(window.location.href);
+          u.search = '';
+          u.hash = '';
+          u.searchParams.set('_chk', String(Date.now()));
+          const res = await fetch(u.toString(), { method: 'HEAD', cache: 'no-store' });
+          const lm = res.headers.get('Last-Modified');
+          if (!res.ok || !lm) return;
+          const remote = new Date(lm).getTime();
+          const mine = new Date(document.lastModified).getTime();
+          if (!(remote > 0) || !(mine > 0) || remote - mine < 2000) return;
+          autoUpdatePending = true;
+        } catch (e) { return; }
+      }
+      if (!canAutoReloadNow()) return; // 之後下一輪（或回到前景時）再試
+      // 防止重複重新載入的迴圈：10 分鐘內最多自動更新 2 次
+      let g = [];
+      try { g = JSON.parse(sessionStorage.getItem(AUTOUPDATE_GUARD_KEY) || '[]').filter(t => Date.now() - t < 600000); } catch (e) {}
+      if (g.length >= 2) return;
+      g.push(Date.now());
+      try { sessionStorage.setItem(AUTOUPDATE_GUARD_KEY, JSON.stringify(g)); } catch (e) {}
+      try { showToast('🔄 發現新版網頁，正在自動更新…'); } catch (e) {}
+      setTimeout(doAutoReload, 1200);
+    }
+    setTimeout(checkForNewVersion, 20000);
+    setInterval(checkForNewVersion, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkForNewVersion, 1500); });
+
     /* ==================== 背景聖誕音樂 ==================== */
     const BGM_OFF_KEY = 'xmas2026_bgm_off';
     const BGM_CFG_KEY = 'xmas2026_bgm_cfg';
