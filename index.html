@@ -1765,6 +1765,11 @@
             <button onclick="prevSlide()" class="rounded-xl bg-white px-3.5 py-2 text-xs font-black text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100">← 上一頁</button>
             <span id="admin-sync-slide-label" class="rounded-lg bg-white px-3 py-2 text-xs font-black text-indigo-900 ring-1 ring-indigo-200">目前：第 1 / 4 頁</span>
             <button onclick="nextSlide()" class="rounded-xl bg-xmas-red px-3.5 py-2 text-xs font-black text-white shadow-sm hover:bg-xmas-darkred">下一頁 →</button>
+            <button onclick="stepSlides(-10)" class="rounded-xl bg-white px-2.5 py-2 text-xs font-black text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100">−10</button>
+            <button onclick="stepSlides(10)" class="rounded-xl bg-white px-2.5 py-2 text-xs font-black text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100">＋10</button>
+            <label class="flex items-center gap-1 rounded-xl bg-white px-2 py-1.5 text-xs font-black text-gray-700 ring-1 ring-gray-200">跳到第
+              <input id="admin-jump-input" type="number" min="1" value="1" inputmode="numeric" class="w-14 rounded border border-gray-300 px-1 py-0.5 text-center text-xs" onkeydown="if(event.key==='Enter'){jumpToSlideNum(this.value)}" /> 頁
+              <button type="button" onclick="jumpToSlideNum(document.getElementById('admin-jump-input').value)" class="ml-1 rounded-lg bg-indigo-600 px-2 py-1 text-white">前往</button></label>
             <button onclick="toggleProjectorMode(true)" class="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-black text-amber-300 shadow hover:bg-black">🖥️ 本視窗滿版投影</button>
             <button onclick="openIndependentProjectorWindow()" class="rounded-xl bg-xmas-darkred px-3.5 py-2 text-xs font-black text-white shadow hover:bg-red-900">🪟 彈出獨立大螢幕投影視窗</button>
           </div>
@@ -1876,6 +1881,29 @@
 
           </section>
           <section data-pane="ppt" class="admin-pane hidden space-y-4">
+        <!-- 區塊 E0：大量頁數（建議 20 頁以上）：圖片放網站資料夾 -->
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+          <h5 class="text-sm font-black text-indigo-950">🖼️ 大量頁數投影片（網站資料夾，建議 20 頁以上）</h5>
+          <p class="mt-1 text-[11px] text-gray-600">
+            把 PowerPoint 匯出的圖片重新命名為 001.jpg、002.jpg…，放進網站（例如 GitHub 的 slides 資料夾）。這裡填資料夾與張數，全場手機會自動同步；手機只載入目前翻到的頁面，不會卡。套用後，優先於下方的本機上傳。
+          </p>
+          <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <label class="col-span-2 text-[11px] font-black text-gray-700">圖片資料夾（相對或 https 網址）
+              <input id="ppt-remote-base" type="text" value="slides/" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-normal" /></label>
+            <label class="text-[11px] font-black text-gray-700">總張數
+              <input id="ppt-remote-count" type="number" min="1" max="300" placeholder="80" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-normal" /></label>
+            <label class="text-[11px] font-black text-gray-700">副檔名
+              <select id="ppt-remote-ext" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-normal"><option value="jpg">jpg</option><option value="jpeg">jpeg</option><option value="png">png</option><option value="webp">webp</option></select></label>
+            <label class="text-[11px] font-black text-gray-700">檔名位數
+              <select id="ppt-remote-pad" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-normal"><option value="3">3（001）</option><option value="2">2（01）</option><option value="1">1（1）</option><option value="4">4（0001）</option></select></label>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" onclick="applyPptRemoteAdmin(false)" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-black text-white">✅ 檢查並套用</button>
+            <button type="button" onclick="applyPptRemoteAdmin(true)" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700">取消（改回本機上傳／預設）</button>
+            <span id="ppt-remote-msg" class="text-[11px] font-bold text-indigo-900"></span>
+          </div>
+        </div>
+
         <!-- 區塊 E：上午禮拜 PPT 投影片批量上傳（支援圖片集替換並同步大螢幕） -->
         <div class="rounded-2xl border border-purple-200 bg-purple-50/40 p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2821,7 +2849,7 @@
       ];
       scene.add(createExtrudedShape(boundaryPts, 0.08, 0xf8fafc, 0.98, -0.08));
 
-      // 主要半透明建築物
+      // 透視建築物：只有「羅浮國小」與「羅浮高中主建築」為半透明，其餘全部為實體方塊
       // 1. 羅浮國小 (4F) - 含南側 ┐ 轉角造型
       const elemPts = [
         [218, 285], [362, 285], [362, 444],
@@ -2832,19 +2860,19 @@
       // 2. 附設幼兒園 (2F)
       scene.add(createExtrudedShape(
         [[186, 315], [218, 315], [218, 428], [192, 428], [192, 395], [176, 395], [176, 345], [186, 345]],
-        2 * FLOOR_H, 0xf43f5e, 0.58, 0
+        2 * FLOOR_H, 0xf43f5e, 1, 0
       ));
 
       // 3. 羅浮國小宿舍 (3F)
       scene.add(createExtrudedShape(
         [[112, 232], [184, 165], [202, 245], [148, 302]],
-        3 * FLOOR_H, 0xf472b6, 0.56, 0
+        3 * FLOOR_H, 0xf472b6, 1, 0
       ));
 
       // 4. 游泳池
       scene.add(createExtrudedShape(
         [[186, 130], [234, 126], [244, 245], [196, 250]],
-        0.35, 0x38bdf8, 0.72, 0
+        0.35, 0x38bdf8, 1, 0
       ));
 
       // 5. 羅浮高中主建築 (4F)
@@ -2857,42 +2885,42 @@
       // 高中內部分區立體色塊：1F宣導攤位（西側）
       scene.add(createExtrudedShape(
         [[436, 305], [496, 305], [496, 416], [436, 416]],
-        FLOOR_H * 0.9, 0xfb923c, 0.68, 0.05
+        FLOOR_H * 0.9, 0xfb923c, 1, 0.05
       ));
 
       // 兒童主日學 3 個教學場地立體色塊
       // 1F會議室
       scene.add(createExtrudedShape(
         [[585, 318], [626, 318], [626, 362], [585, 362]],
-        FLOOR_H * 0.9, 0xe11d48, 0.72, 0.05
+        FLOOR_H * 0.9, 0xe11d48, 1, 0.05
       ));
       // 1F自習室
       scene.add(createExtrudedShape(
         [[585, 368], [626, 368], [626, 414], [585, 414]],
-        FLOOR_H * 0.9, 0xe11d48, 0.72, 0.05
+        FLOOR_H * 0.9, 0xe11d48, 1, 0.05
       ));
       // 4F視聽室（4樓高度）
       scene.add(createExtrudedShape(
         [[628, 292], [662, 292], [662, 365], [628, 365]],
-        FLOOR_H * 0.92, 0xf43f5e, 0.78, 3 * FLOOR_H
+        FLOOR_H * 0.92, 0xf43f5e, 1, 3 * FLOOR_H
       ));
 
       // 6. 4F 連接天橋（大門口南側，連接羅浮國小 4F ↔ 羅浮高中 4F）
       scene.add(createExtrudedShape(
         [[362, 424], [432, 424], [432, 440], [362, 440]],
-        FLOOR_H * 0.75, 0x22d3ee, 0.74, 3 * FLOOR_H
+        FLOOR_H * 0.75, 0x22d3ee, 1, 3 * FLOOR_H
       ));
 
       // 7. 羅浮高中國中部 (3F)
       scene.add(createExtrudedShape(
         [[678, 178], [732, 178], [744, 295], [668, 295], [668, 250], [678, 250]],
-        3 * FLOOR_H, 0xfacc15, 0.62, 0
+        3 * FLOOR_H, 0xfacc15, 1, 0
       ));
 
       // 8. 羅浮高中宿舍 (3F)
       scene.add(createExtrudedShape(
         [[725, 418], [765, 448], [692, 535], [652, 505]],
-        3 * FLOOR_H, 0x0ea5e9, 0.60, 0
+        3 * FLOOR_H, 0x0ea5e9, 1, 0
       ));
 
       // 9. 大門入口立體拱門地標
@@ -3070,7 +3098,7 @@
 
       labelElements.forEach(item => {
         projVec.copy(item.pos3D).project(camera);
-        if (projVec.z > 1) {
+        if (item.hidden || projVec.z > 1) {
           item.el.style.display = 'none';
         } else {
           item.el.style.display = '';
@@ -3182,6 +3210,21 @@
       document.getElementById('btnToggleSteps').textContent = open ? '路線 ▴' : '路線 ▾';
     }
 
+    // 選定起訖點後：地圖上其他標籤與休息區方塊全部隱藏，只留出發點、目的地與路線
+    // 要重新選擇，請先調整左上角「出發」下拉選單（或按 ✕ 清除路線）
+    function applyFocusMode() {
+      const on = !!selectedId;
+      labelElements.forEach(item => {
+        item.hidden = on && !(item.targetId && (item.targetId === selectedId || item.targetId === selectedStartId));
+        if (item.hidden) item.el.style.display = 'none';
+      });
+      Object.keys(boothMeshMap).forEach(id => {
+        boothMeshMap[id].visible = !on || id === selectedId || id === selectedStartId;
+      });
+      const hint = document.getElementById('guideZoneBadge');
+      if (hint && on) hint.textContent += '・要重選請先更換「出發」點';
+    }
+
     function selectTarget(id) {
       const target = ALL_TARGETS.find(t => t.id === id);
       const startTarget = ALL_TARGETS.find(t => t.id === selectedStartId);
@@ -3220,6 +3263,7 @@
       document.getElementById('btnClearRoute').classList.remove('hidden');
       document.getElementById('btnToggleSteps').classList.remove('hidden');
       setStepsOpen(stepsOpen);
+      applyFocusMode();
     }
 
     function clearRoute() {
@@ -3235,6 +3279,7 @@
       document.getElementById('btnClearRoute').classList.add('hidden');
       document.getElementById('btnToggleSteps').classList.add('hidden');
       setStepsOpen(false);
+      applyFocusMode();
     }
 
     function showToast(msg) {
@@ -3357,7 +3402,8 @@
       document.getElementById('startPointSelect').addEventListener('change', (e) => {
         selectedStartId = e.target.value;
         populateStartPointSelect();
-        if (selectedId) selectTarget(selectedId);
+        // 更換出發點＝重新選擇：清除目前路線，恢復所有場地標籤，可再點選新的目的地
+        clearRoute();
       });
 
       // 視角切換與重設
@@ -5937,6 +5983,7 @@
         applyWelcomeFromServer(live.welcome);
         applyMusicFromServer(live.music);
         applyDanmakuFromServer(live.danmaku);
+        applyPptRemoteFromServer(live.pptRemote === undefined ? undefined : live.pptRemote);
         applyTimelineFromServer(live.timeline);
         applyProphecyFromServer(live.prophecy, initial);
         updateWelcomeStatus(`已連線・${nowHMS()} 更新`);
@@ -6530,7 +6577,22 @@
     /* ==================== 7. 上午禮拜 PPT 投影片、批量上傳、大螢幕投影與手機同步 ==================== */
     const PPT_SYNC_SLIDE_KEY = 'xmas2026_ppt_current_slide';
     const PPT_CUSTOM_SLIDES_KEY = 'xmas2026_ppt_custom_slides';
-    let customPptSlides = JSON.parse(localStorage.getItem(PPT_CUSTOM_SLIDES_KEY) || '[]');
+    const PPT_REMOTE_KEY = 'xmas2026_ppt_remote';
+    let pptRemote = null;
+    try { const c = JSON.parse(localStorage.getItem(PPT_REMOTE_KEY) || 'null'); if (c && c.count > 0) pptRemote = c; } catch (e) {}
+    // 網站資料夾投影片：slides/001.jpg、002.jpg…（圖片不存進瀏覽器，翻到哪頁才載入哪頁）
+    function pptRemoteSlides() {
+      const c = pptRemote;
+      if (!c || !(c.count > 0)) return null;
+      const base = String(c.base || 'slides/');
+      const b = /\/$/.test(base) ? base : base + '/';
+      return Array.from({ length: c.count }, (_, i) => ({
+        src: b + String(i + 1).padStart(c.pad || 3, '0') + '.' + (c.ext || 'jpg'),
+        title: '第 ' + (i + 1) + ' 頁',
+        remote: true
+      }));
+    }
+    let customPptSlides = pptRemoteSlides() || JSON.parse(localStorage.getItem(PPT_CUSTOM_SLIDES_KEY) || '[]');
     let currentSlide = Number(localStorage.getItem(PPT_SYNC_SLIDE_KEY) || 0);
     let isPptLarge = false;
     let isPptFollowSync = true;
@@ -6539,7 +6601,7 @@
     let independentProjectorWin = null;
 
     function loadCustomPptSlides() {
-      customPptSlides = JSON.parse(localStorage.getItem(PPT_CUSTOM_SLIDES_KEY) || '[]');
+      customPptSlides = pptRemoteSlides() || JSON.parse(localStorage.getItem(PPT_CUSTOM_SLIDES_KEY) || '[]');
       renderPptSlidesStructure();
     }
 
@@ -6561,14 +6623,25 @@
             .map(
               (item, idx) => `
               <div class="ppt-slide ${idx === 0 ? '' : 'hidden'} flex flex-col items-center justify-center">
-                <img src="${item.src}" alt="${escapeHtml(item.title)}" class="max-h-[65vh] w-full rounded-2xl object-contain shadow-sm" />
+                <img ${item.remote ? 'data-src' : 'src'}="${item.src}" alt="${escapeHtml(item.title)}" decoding="async" class="max-h-[65vh] w-full rounded-2xl object-contain shadow-sm" />
               </div>
             `
             )
             .join('');
         }
 
-        if (tabsBox) {
+        if (tabsBox && customPptSlides.length > 20) {
+          // 頁數很多：不排 80 顆頁碼按鈕，改成「−10／◀／跳到第 N 頁／▶／＋10」
+          tabsBox.innerHTML = `
+            <button type="button" onclick="stepSlides(-10)" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-black text-white hover:bg-white/25">−10</button>
+            <button type="button" onclick="stepSlides(-1)" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-black text-white hover:bg-white/25">◀</button>
+            <label class="flex items-center gap-1 rounded-lg bg-white/15 px-2 py-1 text-xs font-bold text-white">第
+              <input id="ppt-jump-input" type="number" min="1" max="${customPptSlides.length}" value="${currentSlide + 1}" inputmode="numeric" class="w-12 rounded bg-white px-1 py-0.5 text-center text-xs font-black text-xmas-darkred" onkeydown="if(event.key==='Enter'){jumpToSlideNum(this.value)}" />
+              / ${customPptSlides.length} 頁</label>
+            <button type="button" onclick="jumpToSlideNum(document.getElementById('ppt-jump-input').value)" class="rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-black text-xmas-darkred">跳頁</button>
+            <button type="button" onclick="stepSlides(1)" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-black text-white hover:bg-white/25">▶</button>
+            <button type="button" onclick="stepSlides(10)" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-black text-white hover:bg-white/25">＋10</button>`;
+        } else if (tabsBox) {
           tabsBox.innerHTML = customPptSlides
             .map(
               (item, idx) => `
@@ -6580,8 +6653,11 @@
             .join('');
         }
 
-        if (adminStatus) adminStatus.textContent = `目前使用：自訂上傳 PPT 簡報（共 ${customPptSlides.length} 頁）`;
-        if (adminPreview) {
+        if (adminStatus) adminStatus.textContent = pptRemote
+          ? `目前使用：網站資料夾投影片（共 ${customPptSlides.length} 頁，來源：${pptRemote.base}）`
+          : `目前使用：自訂上傳 PPT 簡報（共 ${customPptSlides.length} 頁）`;
+        if (adminPreview && pptRemote) adminPreview.innerHTML = '';
+        else if (adminPreview) {
           adminPreview.innerHTML = customPptSlides
             .map(
               (item, idx) => `
@@ -6614,11 +6690,88 @@
         if (adminStatus) adminStatus.textContent = '目前使用：內建預設 4 頁禮拜簡報';
         if (adminPreview) adminPreview.innerHTML = '';
       }
+      if (customPptSlides.length > 0 && pptRemote) {
+        [0, 1].forEach(ensureSlideImg);
+      }
+    }
+
+    // 只載入「目前頁＋前後一頁」，80 頁也不會一次下載
+    function ensureSlideImg(i) {
+      const list = document.querySelectorAll('#custom-ppt-slides-container .ppt-slide');
+      if (!list.length) return;
+      const el = list[((i % list.length) + list.length) % list.length];
+      const im = el && el.querySelector('img[data-src]');
+      if (im && !im.getAttribute('src')) im.setAttribute('src', im.getAttribute('data-src'));
+    }
+
+    // 後台：套用／取消「網站資料夾投影片」
+    function readPptRemoteForm() {
+      return {
+        base: document.getElementById('ppt-remote-base').value.trim() || 'slides/',
+        count: Math.floor(Number(document.getElementById('ppt-remote-count').value) || 0),
+        ext: document.getElementById('ppt-remote-ext').value,
+        pad: Number(document.getElementById('ppt-remote-pad').value) || 3
+      };
+    }
+    function testImageUrl(url) {
+      return new Promise(resolve => {
+        const im = new Image();
+        const t = setTimeout(() => resolve(false), 9000);
+        im.onload = () => { clearTimeout(t); resolve(true); };
+        im.onerror = () => { clearTimeout(t); resolve(false); };
+        im.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      });
+    }
+    async function applyPptRemoteAdmin(clear) {
+      const msg = document.getElementById('ppt-remote-msg');
+      if (!isAdminAuthorized) { showToast('⚠️ 請先登入管理員'); return; }
+      const code = sessionStorage.getItem(ADMIN_CODE_SESSION_KEY);
+      if (!code || !API_URL) { showToast('⚠️ 找不到管理員驗證資訊或尚未設定 API_URL'); return; }
+      const f = clear ? { base: '', count: 0, ext: 'jpg', pad: 3 } : readPptRemoteForm();
+      if (!clear) {
+        if (f.count < 1 || f.count > 300) { msg.textContent = '請輸入 1～300 的張數'; return; }
+        const b = /\/$/.test(f.base) ? f.base : f.base + '/';
+        const first = b + String(1).padStart(f.pad, '0') + '.' + f.ext;
+        const last = b + String(f.count).padStart(f.pad, '0') + '.' + f.ext;
+        msg.textContent = '檢查圖片是否存在…';
+        const [a, z] = await Promise.all([testImageUrl(first), testImageUrl(last)]);
+        if (!a || !z) {
+          if (!confirm(`找不到圖片：\n${!a ? first : ''}${!a && !z ? '\n' : ''}${!z ? last : ''}\n\n可能是還沒上傳、剛上傳還在更新（GitHub 需 1～3 分鐘），或檔名／位數／副檔名不符。仍要套用嗎？`)) {
+            msg.textContent = '已取消';
+            return;
+          }
+        }
+      }
+      msg.textContent = '儲存中…';
+      const res = await apiPost({ action: 'setPptRemote', adminPasscode: code, ...f });
+      if (!res || !res.ok) { msg.textContent = '❌ ' + ((res && res.error) || '失敗（請確認已重新部署 Code.gs）'); return; }
+      applyPptRemoteFromServer(res.pptRemote || { count: 0 }, true);
+      msg.textContent = clear ? '已取消網站資料夾投影片' : `✅ 已套用 ${f.count} 頁，全場手機將自動同步`;
+      pushSlideState(0, false);
+    }
+    let pptRemoteSig = null;
+    function applyPptRemoteFromServer(cfg, force) {
+      if (cfg === undefined) return;
+      const next = cfg && cfg.count > 0 ? cfg : null;
+      const sig = next ? [next.base, next.count, next.ext, next.pad].join('|') : '';
+      if (!force && sig === pptRemoteSig) return;
+      pptRemoteSig = sig;
+      pptRemote = next;
+      try { if (next) localStorage.setItem(PPT_REMOTE_KEY, JSON.stringify(next)); else localStorage.removeItem(PPT_REMOTE_KEY); } catch (e) {}
+      const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+      if (next) { set('ppt-remote-base', next.base); set('ppt-remote-count', next.count); set('ppt-remote-ext', next.ext); set('ppt-remote-pad', next.pad); }
+      loadCustomPptSlides();
+      selectSlide(Math.min(currentSlide, Math.max(0, getSlideCount() - 1)), false);
     }
 
     function handleCustomPptUpload(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
+      if (pptRemote) {
+        showToast('⚠️ 目前啟用「網站資料夾投影片」，請先按「取消」再用本機上傳');
+        event.target.value = '';
+        return;
+      }
 
       // 依檔名中的數字自然排序（確保 投影片1, 投影片2 ... 投影片10 順序正確）
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
@@ -6674,6 +6827,18 @@
       showToast('已恢復內建預設禮拜簡報');
     }
 
+    // 多頁投影片：跳到指定頁、一次前進／後退 N 頁（不循環，停在第 1 頁或最後一頁）
+    function jumpToSlideNum(n) {
+      const total = getSlideCount();
+      const v = Math.floor(Number(n) || 0);
+      if (v < 1 || v > total) { showToast(`請輸入 1～${total} 的頁碼`); return; }
+      selectSlide(v - 1, true);
+    }
+    function stepSlides(d) {
+      const total = getSlideCount();
+      selectSlide(Math.max(0, Math.min(total - 1, currentSlide + d)), true);
+    }
+
     function selectSlide(idx, shouldBroadcast = false) {
       const containerSelector = customPptSlides.length > 0 ? '#custom-ppt-slides-container .ppt-slide' : '#default-ppt-slides-container .ppt-slide';
       const slides = document.querySelectorAll(containerSelector);
@@ -6681,6 +6846,7 @@
       if (!slides.length) return;
       currentSlide = (idx + slides.length) % slides.length;
       slides.forEach((s, i) => s.classList.toggle('hidden', i !== currentSlide));
+      if (pptRemote && customPptSlides.length > 0) [currentSlide, currentSlide + 1, currentSlide - 1].forEach(ensureSlideImg);
       btns.forEach((b, i) => {
         b.className =
           i === currentSlide
@@ -6688,6 +6854,10 @@
             : 'ppt-tab-btn rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white hover:bg-white/25';
       });
       document.getElementById('slide-counter').textContent = `第 ${currentSlide + 1} / ${slides.length} 頁`;
+      const jumpIn = document.getElementById('ppt-jump-input');
+      if (jumpIn && document.activeElement !== jumpIn) jumpIn.value = currentSlide + 1;
+      const adminJump = document.getElementById('admin-jump-input');
+      if (adminJump && document.activeElement !== adminJump) adminJump.value = currentSlide + 1;
 
       const adminLabel = document.getElementById('admin-sync-slide-label');
       if (adminLabel) adminLabel.textContent = `目前：第 ${currentSlide + 1} / ${slides.length} 頁`;
