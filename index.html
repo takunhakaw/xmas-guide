@@ -456,6 +456,20 @@
       cursor: text;
     }
 
+    /* 競猜倒數浮動計時器 */
+    #prophecy-float { display: none; position: fixed; z-index: 46; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 8px); max-width: 94vw; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 9999px; border: 2px solid #fcd34d; background: rgba(49, 46, 129, .96); color: #fff; font-size: 14px; font-weight: 900; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+    #prophecy-float.on { display: inline-flex; }
+    #prophecy-float .pf-time { font-variant-numeric: tabular-nums; font-size: 17px; color: #fde68a; }
+    #prophecy-float.urgent { background: rgba(185, 28, 28, .97); animation: pfPulse 1s ease-in-out infinite; }
+    #prophecy-float.urgent .pf-time { color: #fff; }
+    @keyframes pfPulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+    body.ppt-projector-mode #prophecy-float, body.ppt-phone-full #prophecy-float { display: none !important; }
+
+    /* 手機 PPT 全螢幕：常駐的右上角 ✕ 退出鈕（不必先點中間叫出控制列） */
+    #phone-full-x { display: none; position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 10px; width: 46px; height: 46px; align-items: center; justify-content: center; border-radius: 9999px; border: 2px solid rgba(255,255,255,.55); background: rgba(0,0,0,.6); color: #fff; font-size: 22px; font-weight: 900; line-height: 1; box-shadow: 0 4px 14px rgba(0,0,0,.5); -webkit-tap-highlight-color: transparent; }
+    body.ppt-phone-full #phone-full-x { display: flex; }
+    body.ppt-projector-mode #phone-full-x { display: none !important; }
+
     /* PPT 頁籤：單行橫向捲動（頁數再多也只佔一行），頁碼在右側 */
     #ppt-card-wrapper > div:first-child { flex-wrap: nowrap !important; gap: 0.5rem !important; padding-top: 0.6rem !important; padding-bottom: 0.6rem !important; }
     #ppt-slide-tabs { position: relative; flex-wrap: nowrap !important; flex: 1 1 0%; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; padding: 2px 0; }
@@ -646,6 +660,8 @@
     </div>
   </div>
 
+  <button id="prophecy-float" type="button" onclick="switchMainTab('prophecy')" aria-label="競猜倒數，點擊前往參加"><span>🔮 競猜倒數</span><span class="pf-time" id="pf-time">--:--</span><span id="pf-cta" class="text-xs font-bold text-amber-200">點我參加</span></button>
+  <button id="phone-full-x" type="button" onclick="togglePhoneFullscreen(false)" aria-label="退出全螢幕">✕</button>
   <button id="bgm-btn" type="button" onclick="toggleBgm()" aria-label="背景音樂開關" title="背景音樂">🔊</button>
 
   <!-- 聖誕先知大考驗：公布答案／公布名單／抽獎時，和「限時廣播」一樣整個畫面擋住，看完才能繼續 -->
@@ -5248,6 +5264,23 @@
     }
 
     // 倒數文字（會眾手機與後台共用），每秒更新；時間一到自動切成「已截止」
+    // 競猜自動截止的浮動倒數器：只在「競猜進行中、設有截止時間、這支手機還沒猜」時顯示
+    function updateProphecyFloat() {
+      const el = document.getElementById('prophecy-float');
+      if (!el) return;
+      const p = prophecyState;
+      const remain = p && Number(p.closeAt) > 0 ? Number(p.closeAt) - srvNow() : 0;
+      const panel = document.getElementById('panel-prophecy');
+      const onProphecyTab = panel && !panel.classList.contains('hidden');
+      const show = !!p && prophecyStatusNow(p) === 'open' && remain > 0 && !isAdminAuthorized && !prophecyMine() && !onProphecyTab && !(typeof isWelcomeMode === 'function' && isWelcomeMode());
+      el.classList.toggle('on', show);
+      if (!show) return;
+      const t = Math.ceil(remain / 1000);
+      const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+      document.getElementById('pf-time').textContent = (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(sec).padStart(2, '0');
+      el.classList.toggle('urgent', t <= 60);
+      document.getElementById('pf-cta').textContent = t <= 60 ? '快來不及了！' : '點我參加';
+    }
     function updateProphecyCountdowns() {
       const p = prophecyState;
       const remain = p && Number(p.closeAt) > 0 ? Number(p.closeAt) - srvNow() : 0;
@@ -5257,6 +5290,7 @@
       if (b) b.textContent = remain > 0 ? `⏰ 自動截止：${fmtClock(Number(p.closeAt))}（還有 ${fmtRemain(remain)}）` : p && Number(p.closeAt) > 0 ? `⏰ 已於 ${fmtClock(Number(p.closeAt))} 自動截止` : '⏰ 未設定自動截止（由聖誕老人工作室手動按「截止作答」）';
     }
     setInterval(() => {
+      updateProphecyFloat();
       if (!prophecyState) return;
       if (prophecyStatusNow(prophecyState) !== prophecyRenderedStatus) {
         renderProphecyPublic();
