@@ -456,6 +456,14 @@
       cursor: text;
     }
 
+    /* PPT 頁籤：單行橫向捲動（頁數再多也只佔一行），頁碼在右側 */
+    #ppt-card-wrapper > div:first-child { flex-wrap: nowrap !important; gap: 0.5rem !important; padding-top: 0.6rem !important; padding-bottom: 0.6rem !important; }
+    #ppt-slide-tabs { position: relative; flex-wrap: nowrap !important; flex: 1 1 0%; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; padding: 2px 0; }
+    #ppt-slide-tabs::-webkit-scrollbar { display: none; }
+    #ppt-slide-tabs > * { flex-shrink: 0; white-space: nowrap; }
+    #ppt-card-wrapper > div:first-child > div:last-child { flex-shrink: 0; }
+    #slide-counter { white-space: nowrap; }
+
     /* 上午禮拜大螢幕投影模式 (音控台專屬滿版) */
     body.ppt-projector-mode {
       background-color: #111827;
@@ -6962,6 +6970,12 @@
       });
       document.getElementById('slide-counter').textContent = `第 ${currentSlide + 1} / ${slides.length} 頁`;
       updateAdminThumbActive();
+      // 頁籤是單行橫向捲動：讓目前這一頁自動捲到中間
+      const tabsEl = document.getElementById('ppt-slide-tabs');
+      const curBtn = btns[currentSlide];
+      if (tabsEl && curBtn && tabsEl.scrollWidth > tabsEl.clientWidth) {
+        tabsEl.scrollTo({ left: Math.max(0, curBtn.offsetLeft - (tabsEl.clientWidth - curBtn.offsetWidth) / 2), behavior: 'smooth' });
+      }
       const jumpIn = document.getElementById('ppt-jump-input');
       if (jumpIn && document.activeElement !== jumpIn) jumpIn.value = currentSlide + 1;
       const adminJump = document.getElementById('admin-jump-input');
