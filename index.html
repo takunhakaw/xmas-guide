@@ -1562,7 +1562,7 @@
     <section id="panel-prophecy" class="tab-panel hidden space-y-4">
       <div class="rounded-2xl border border-purple-300 bg-gradient-to-br from-indigo-950 via-purple-900 to-indigo-900 p-4 text-white shadow-md sm:p-5">
         <h2 class="text-lg font-black sm:text-xl">🔮 聖誕先知大考驗</h2>
-        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的神秘禮物！</p>
+        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的小小神秘禮物！</p>
       </div>
       <div id="prophecy-box"></div>
     </section>
@@ -5366,7 +5366,7 @@
           <div class="text-xs font-black text-amber-800">🎁 本題幸運兒</div>
           <div class="mt-1 text-3xl font-black text-xmas-darkred">${escapeHtml(p.winner.name)}</div>
           <div class="mt-0.5 text-sm font-bold text-gray-700">${escapeHtml(p.winner.church)}</div>
-          ${isMe ? `<div class="mt-2 text-sm font-black text-emerald-700">🎉 恭喜你！就是你！請向聖誕老人工作室工作人員領取${p.prize ? '「' + escapeHtml(p.prize) + '」' : '小禮物'}</div>` : (p.prize ? `<div class="mt-2 text-xs font-bold text-amber-900">獎品：${escapeHtml(p.prize)}</div>` : '')}
+          ${isMe ? `<div class="mt-2 text-sm font-black text-emerald-700">🎉 恭喜你！就是你！請向聖誕老人工作室領取(音響區旁的禮物放置區)${p.prize ? '「' + escapeHtml(p.prize) + '」' : '小禮物'}</div>` : (p.prize ? `<div class="mt-2 text-xs font-bold text-amber-900">獎品：${escapeHtml(p.prize)}</div>` : '')}
         </div>`;
       if (phoneSlot) { phoneSlot.cancel(); phoneSlot = null; }
       if (localStorage.getItem(PROPHECY_SEEN_KEY) === seenKey) { stage.innerHTML = result(); return; }
