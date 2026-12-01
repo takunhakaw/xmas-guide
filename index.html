@@ -838,13 +838,13 @@
   <div id="toast-msg" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-gray-900/95 px-5 py-2.5 text-xs font-bold text-white shadow-xl"></div>
 
   <!-- 頁首橫幅 Hero -->
-    <!-- 聖誕老人的工作室（管理後台入口）：固定在視窗右上角 -->
+    <!-- 聖誕老人的工作室（管理後台入口）：固定在「頁面」右上角（不隨畫面滑動漂浮，往下滑就跟著捲走） -->
     <button
       id="toggle-edit-btn"
       onclick="toggleEditMode()"
       aria-label="開啟聖誕老人的工作室（管理後台）"
       title="聖誕老人的工作室"
-      class="fixed right-2 top-2 z-40 inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-xmas-darkred/90 px-2.5 py-1 text-[10px] font-black text-amber-200 shadow-lg backdrop-blur-sm transition hover:bg-xmas-darkred sm:right-4 sm:top-3 sm:text-xs"
+      class="absolute right-2 top-2 z-40 inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-xmas-darkred/90 px-2.5 py-1 text-[10px] font-black text-amber-200 shadow-lg backdrop-blur-sm transition hover:bg-xmas-darkred sm:right-4 sm:top-3 sm:text-xs"
     >
       <span id="pending-count-pill" class="hidden absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-xmas-darkred ring-2 ring-white">0</span>
       <span>🎅 聖誕老人的工作室</span>
@@ -1578,7 +1578,7 @@
     <section id="panel-prophecy" class="tab-panel hidden space-y-4">
       <div class="rounded-2xl border border-purple-300 bg-gradient-to-br from-indigo-950 via-purple-900 to-indigo-900 p-4 text-white shadow-md sm:p-5">
         <h2 class="text-lg font-black sm:text-xl">🔮 聖誕先知大考驗</h2>
-        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的小小神秘禮物！</p>
+        <p class="mt-1 text-xs leading-relaxed text-purple-100 sm:text-sm">聖誕老人工作室會隨時派發競猜題目。猜對並留下姓名與教會，就有機會被抽中幸運兒，獲得聖誕老人準備的✨小小✨神秘禮物🎁！(禮物限量呦~)</p>
       </div>
       <div id="prophecy-box"></div>
     </section>
