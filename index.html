@@ -503,13 +503,28 @@
       font-size: 2.5rem !important;
       margin-bottom: 1.25rem !important;
     }
+    /* 投影畫面只留 PPT 圖片：隱藏標題、分頁列、快拍牆、飄雪、音樂鈕、各種浮動視窗（只保留「即時公告」全螢幕遮罩） */
+    body.ppt-projector-mode > *:not(main):not(#urgent-overlay):not(script):not(style) { display: none !important; }
+    body.ppt-projector-mode #ppt-card-wrapper > :not(#ppt-stage) { display: none !important; }
+    body.ppt-projector-mode #projector-hint { display: none !important; }
+    /* 即時公告（投影畫面）：只蓋住畫面上方 1/4，不遮擋 PPT 主要內容；手機端維持全螢幕 */
+    body.ppt-projector-mode #urgent-overlay { bottom: auto !important; height: 25vh; background: linear-gradient(180deg, rgba(153, 27, 27, .97), rgba(185, 28, 28, .94)); border-bottom: 4px solid #fcd34d; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+    body.ppt-projector-mode #urgent-overlay > .urgent-pulse { border-width: 0 !important; }
+    body.ppt-projector-mode #urgent-overlay > div:last-child { display: none !important; }
+    body.ppt-projector-mode #urgent-overlay > div:nth-child(2) { padding: 0 2rem !important; }
+    body.ppt-projector-mode #urgent-overlay > div:nth-child(2) > div { max-width: 100% !important; padding: 0.4rem 0 !important; justify-content: center; }
+    body.ppt-projector-mode #urgent-overlay #urgent-kicker { font-size: 0.9rem !important; padding: 0.15rem 0.9rem !important; }
+    body.ppt-projector-mode #urgent-overlay #urgent-meta { display: none; }
+    body.ppt-projector-mode #urgent-overlay #urgent-list { margin-top: 0.3rem !important; }
+    body.ppt-projector-mode #ppt-stage.has-custom-slides .ppt-slide { height: 100vh; }
     /* 上傳自訂 PPT 圖片滿版適應投影舞台 */
     body.ppt-projector-mode #ppt-stage.has-custom-slides {
       padding: 0 !important;
       background: #000000 !important;
     }
     body.ppt-projector-mode #ppt-stage.has-custom-slides img {
-      max-height: calc(100vh - 96px) !important;
+      max-height: 100vh !important;
+      height: 100vh !important;
       width: 100% !important;
       object-fit: contain !important;
       border-radius: 0 !important;
@@ -1772,6 +1787,10 @@
               <button type="button" onclick="jumpToSlideNum(document.getElementById('admin-jump-input').value)" class="ml-1 rounded-lg bg-indigo-600 px-2 py-1 text-white">前往</button></label>
             <button onclick="toggleProjectorMode(true)" class="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-black text-amber-300 shadow hover:bg-black">🖥️ 本視窗滿版投影</button>
             <button onclick="openIndependentProjectorWindow()" class="rounded-xl bg-xmas-darkred px-3.5 py-2 text-xs font-black text-white shadow hover:bg-red-900">🪟 彈出獨立大螢幕投影視窗</button>
+          </div>
+          <div class="mt-3 rounded-xl bg-white p-2 ring-1 ring-indigo-200">
+            <div class="mb-1.5 flex items-center justify-between text-[11px] font-black text-indigo-900"><span>🖼️ 投影片縮圖（點一下就切換並推送到大螢幕與手機）</span><span id="admin-thumb-count"></span></div>
+            <div id="admin-ppt-thumbs" class="grid max-h-72 grid-cols-3 gap-1.5 overflow-y-auto sm:grid-cols-5 lg:grid-cols-6"></div>
           </div>
           <p id="sync-status-text" class="mt-2 text-[11px] font-bold text-indigo-900">目前未廣播：全場手機維持各自翻閱</p>
         </div>
@@ -3473,7 +3492,7 @@
     /* ==================== 後端 API（Google Apps Script 網頁應用程式網址） ==================== */
     // 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡。
     // 留空時僅能在同一瀏覽器內做分頁同步（測試用），無法同步到其他人的手機。
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzwDSim5fvSqXIEf5bwrhIgxC8Gk4_eYxuPNWTomnjU5znP6tU_q8wo6xuUlDGa0_HG/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwNEvTYun2GX_n959OA3nVYQDf9GholjXht1HSNPawHpl7ld2mx1hrykNepAdtjWS_5oQ/exec';
     const ADMIN_CODE_SESSION_KEY = 'xmas2026_admin_code_session';
     const SYNC_MASTER_KEY = 'xmas2026_sync_master_on';
     const REMOTE_POLL_MS = 4000;
@@ -4780,7 +4799,8 @@
       if (syn.timer) { clearInterval(syn.timer); syn.timer = null; }
       try { syn.ctx.suspend(); } catch (e) {}
     }
-    function bgmWanted() { return bgmCfg.enabled !== false && !bgmUserOff() && !document.hidden; }
+    // 投影畫面（獨立視窗或本視窗滿版）不播背景音樂，避免和禮拜音響互相干擾
+    function bgmWanted() { return bgmCfg.enabled !== false && !bgmUserOff() && !document.hidden && !document.body.classList.contains('ppt-projector-mode') && !(typeof isReceiverMode === 'function' && isReceiverMode()); }
     async function bgmSync() {
       if (bgmWanted()) {
         let ok = false;
@@ -5872,16 +5892,17 @@
       urgentShown = list.slice();
       urgentPreview = !!preview;
       const receiver = isReceiverMode();
+      const proj = receiver || document.body.classList.contains('ppt-projector-mode'); // 大螢幕：只佔上方 1/4
       const box = document.getElementById('urgent-list');
-      const titleSize = receiver ? 'clamp(3rem, 6vw, 8rem)' : 'clamp(2.1rem, 10vw, 4.5rem)';
-      const bodySize = receiver ? 'clamp(1.8rem, 3.4vw, 4.5rem)' : 'clamp(1.35rem, 6vw, 2.4rem)';
-      box.innerHTML = list
+      const titleSize = proj ? 'clamp(1.6rem, 3.4vw, 3.6rem)' : 'clamp(2.1rem, 10vw, 4.5rem)';
+      const bodySize = proj ? 'clamp(1.1rem, 2.1vw, 2.4rem)' : 'clamp(1.35rem, 6vw, 2.4rem)';
+      box.innerHTML = (proj ? list.slice(0, 1) : list)
         .map((n, i) =>
           i === 0
             ? `<div class="text-center">
                 <span class="inline-block rounded-md bg-white/20 px-3 py-1 text-sm font-black text-amber-200">${escapeHtml(n.tag || '即時新布達')}${n.time ? '・' + escapeHtml(n.time) : ''}</span>
-                <h2 class="mt-3 font-black" style="font-size:${titleSize};line-height:1.15">${escapeHtml(n.title)}</h2>
-                <p class="mt-4 whitespace-pre-wrap font-bold text-red-50" style="font-size:${bodySize};line-height:1.5">${escapeHtml(n.body)}</p>
+                <h2 class="${proj ? 'mt-1' : 'mt-3'} font-black" style="font-size:${titleSize};line-height:1.15">${escapeHtml(n.title)}</h2>
+                <p class="${proj ? 'mt-1' : 'mt-4'} whitespace-pre-wrap font-bold text-red-50" style="font-size:${bodySize};line-height:1.35">${escapeHtml(n.body)}</p>
               </div>`
             : `<div class="rounded-2xl bg-black/25 p-4">
                 <span class="text-xs font-black text-amber-200">${escapeHtml(n.tag || '即時新布達')}${n.time ? '・' + escapeHtml(n.time) : ''}</span>
@@ -5894,7 +5915,7 @@
       meta.textContent = preview
         ? '（預覽：只有你看得到，不會推播給任何人）'
         : receiver
-        ? '（投影畫面：45 秒後自動關閉）'
+        ? '（投影畫面：10 秒後自動關閉）'
         : list.length > 1
         ? `共 ${list.length} 則最新布達，請往下看完`
         : '';
@@ -5908,7 +5929,7 @@
         if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
       } catch (e) {}
       clearTimeout(urgentAutoTimer);
-      if (receiver && !preview) urgentAutoTimer = setTimeout(dismissUrgent, 45000);
+      if (receiver && !preview) urgentAutoTimer = setTimeout(dismissUrgent, 10000);
     }
 
     function hideUrgent() {
@@ -6693,6 +6714,37 @@
       if (customPptSlides.length > 0 && pptRemote) {
         [0, 1].forEach(ensureSlideImg);
       }
+      renderAdminThumbs();
+    }
+
+    // 後台控制面板：投影片縮圖（點選切換）
+    function renderAdminThumbs() {
+      const box = document.getElementById('admin-ppt-thumbs');
+      if (!box) return;
+      const cnt = document.getElementById('admin-thumb-count');
+      if (customPptSlides.length > 0) {
+        box.innerHTML = customPptSlides
+          .map((it, i) => `<button type="button" onclick="selectSlide(${i}, true)" data-thumb="${i}" class="relative aspect-video overflow-hidden rounded-lg border-2 border-transparent bg-black transition hover:border-amber-300"><img loading="lazy" decoding="async" src="${it.src}" alt="P.${i + 1}" class="h-full w-full object-contain" /><span class="absolute bottom-0 left-0 rounded-tr bg-black/75 px-1.5 text-[10px] font-black text-white">${i + 1}</span></button>`)
+          .join('');
+        if (cnt) cnt.textContent = `共 ${customPptSlides.length} 頁`;
+      } else {
+        const titles = ['禮拜程序單', '敬拜詩歌歌詞', '聖誕信息經文與大綱', '兒主場次簡報摘要'];
+        box.innerHTML = titles
+          .map((t, i) => `<button type="button" onclick="selectSlide(${i}, true)" data-thumb="${i}" class="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border-2 border-transparent bg-gradient-to-br from-xmas-darkred to-xmas-red p-1 text-center text-[10px] font-black leading-tight text-white transition hover:border-amber-300">${i + 1}. ${t}</button>`)
+          .join('');
+        if (cnt) cnt.textContent = `共 ${titles.length} 頁（內建）`;
+      }
+      updateAdminThumbActive();
+    }
+    function updateAdminThumbActive() {
+      document.querySelectorAll('#admin-ppt-thumbs [data-thumb]').forEach(b => {
+        const on = Number(b.dataset.thumb) === currentSlide;
+        b.classList.toggle('border-amber-400', on);
+        b.classList.toggle('ring-2', on);
+        b.classList.toggle('ring-amber-300', on);
+        b.classList.toggle('border-transparent', !on);
+        if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
     }
 
     // 只載入「目前頁＋前後一頁」，80 頁也不會一次下載
@@ -6854,6 +6906,7 @@
             : 'ppt-tab-btn rounded-lg bg-white/15 px-3 py-1 text-xs font-bold text-white hover:bg-white/25';
       });
       document.getElementById('slide-counter').textContent = `第 ${currentSlide + 1} / ${slides.length} 頁`;
+      updateAdminThumbActive();
       const jumpIn = document.getElementById('ppt-jump-input');
       if (jumpIn && document.activeElement !== jumpIn) jumpIn.value = currentSlide + 1;
       const adminJump = document.getElementById('admin-jump-input');
@@ -7120,6 +7173,7 @@
       }
       isProjectorMode = enable;
       document.body.classList.toggle('ppt-projector-mode', enable);
+      bgmSync();
       document.getElementById('exit-projector-btn').classList.toggle('hidden', !enable);
       document.getElementById('projector-hint').classList.toggle('hidden', !enable);
 
@@ -8414,6 +8468,7 @@
       if (isProjectorReceiver || window.__FORCE_PROJECTOR_RECEIVER) {
         switchMainTab('ppt');
         document.body.classList.add('ppt-projector-mode');
+        bgmSync();
         const exitBtn = document.getElementById('exit-projector-btn');
         if (exitBtn) exitBtn.classList.add('hidden');
         const hintEl = document.getElementById('projector-hint');
