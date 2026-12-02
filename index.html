@@ -879,7 +879,7 @@
           </p>
 
           <!-- 歡迎頁浮動提示 -->
-          <div id="welcome-float-note" class="welcome-float-note"><span data-editable data-edit-key="floatnote">📢 活動資訊將於活動日12/06日開放使用</span></div>
+          <div id="welcome-float-note" class="welcome-float-note"><span data-editable data-edit-key="floatnote">📢 活動系統於活動日開放使用</span></div>
 
           <!-- 三場地時間地點精簡卡 -->
           <div id="hero-locs" class="mt-2.5 grid grid-cols-3 gap-1.5 sm:mt-4 sm:gap-2">
@@ -1844,9 +1844,22 @@
             <button onclick="toggleProjectorMode(true)" class="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-black text-amber-300 shadow hover:bg-black">🖥️ 本視窗滿版投影</button>
             <button onclick="openIndependentProjectorWindow()" class="rounded-xl bg-xmas-darkred px-3.5 py-2 text-xs font-black text-white shadow hover:bg-red-900">🪟 彈出獨立大螢幕投影視窗</button>
           </div>
+          <!-- 上一頁／目前／下一頁 大預覽 -->
           <div class="mt-3 rounded-xl bg-white p-2 ring-1 ring-indigo-200">
+            <div class="mb-1.5 flex items-center justify-between text-[11px] font-black text-indigo-900"><span>🎯 目前投影與前後頁預覽（點左右縮圖可直接切換；鍵盤 ← → 也可翻頁）</span></div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <button type="button" id="ctl-prev" onclick="prevSlide()" class="col-span-3 text-left"></button>
+              <div id="ctl-cur" class="col-span-6"></div>
+              <button type="button" id="ctl-next" onclick="nextSlide()" class="col-span-3 text-left"></button>
+            </div>
+          </div>
+          <div class="mt-3 rounded-xl bg-white p-2 ring-1 ring-indigo-200">
+            <div class="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] font-black text-indigo-900"><span>縮圖大小
+              <button type="button" onclick="setThumbSize(6)" class="ml-1 rounded bg-gray-100 px-2 py-0.5">小</button>
+              <button type="button" onclick="setThumbSize(4)" class="rounded bg-gray-100 px-2 py-0.5">中</button>
+              <button type="button" onclick="setThumbSize(3)" class="rounded bg-gray-100 px-2 py-0.5">大</button></span></div>
             <div class="mb-1.5 flex items-center justify-between text-[11px] font-black text-indigo-900"><span>🖼️ 投影片縮圖（點一下就切換並推送到大螢幕與手機）</span><span id="admin-thumb-count"></span></div>
-            <div id="admin-ppt-thumbs" class="grid max-h-72 grid-cols-3 gap-1.5 overflow-y-auto sm:grid-cols-5 lg:grid-cols-6"></div>
+            <div id="admin-ppt-thumbs" class="grid max-h-[28rem] gap-1.5 overflow-y-auto" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
           </div>
           <p id="sync-status-text" class="mt-2 text-[11px] font-bold text-indigo-900">目前未廣播：全場手機維持各自翻閱</p>
         </div>
@@ -7118,6 +7131,42 @@
     }
 
     // 後台控制面板：投影片縮圖（點選切換）
+
+    /* --- 後台：前後頁大預覽、縮圖大小、鍵盤翻頁 --- */
+    function setThumbSize(cols) {
+      const box = document.getElementById('admin-ppt-thumbs');
+      if (box) box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      try { localStorage.setItem('xmas2026_thumb_cols', String(cols)); } catch (e) {}
+    }
+    (function () {
+      try { const c = Number(localStorage.getItem('xmas2026_thumb_cols')); if (c) setTimeout(() => setThumbSize(c), 0); } catch (e) {}
+    })();
+    function ctlSlideHtml(i, label, big) {
+      const total = customPptSlides.length || 4;
+      if (i < 0 || i >= total) return `<div class="flex aspect-video items-center justify-center rounded-lg border-2 border-dashed border-gray-300 text-[11px] font-bold text-gray-400">${label}：無</div>`;
+      const inner = customPptSlides.length
+        ? `<img src="${customPptSlides[i].src}" alt="P.${i + 1}" class="h-full w-full object-contain" />`
+        : `<div class="flex h-full items-center justify-center text-xs font-black text-white">第 ${i + 1} 頁</div>`;
+      return `<div class="mb-0.5 text-center text-[11px] font-black ${big ? 'text-xmas-red' : 'text-gray-600'}">${label}・第 ${i + 1} 頁</div>
+        <div class="aspect-video overflow-hidden rounded-lg bg-black ${big ? 'border-4 border-xmas-red shadow-lg' : 'border-2 border-gray-300 opacity-90 hover:opacity-100'}">${inner}</div>`;
+    }
+    function updateCtlPreview() {
+      const p = document.getElementById('ctl-prev'), c = document.getElementById('ctl-cur'), n = document.getElementById('ctl-next');
+      if (!p || !c || !n) return;
+      p.innerHTML = ctlSlideHtml(currentSlide - 1, '◀ 上一頁', false);
+      c.innerHTML = ctlSlideHtml(currentSlide, '▶ 目前投影', true);
+      n.innerHTML = ctlSlideHtml(currentSlide + 1, '下一頁 ▶', false);
+    }
+    document.addEventListener('keydown', ev => {
+      if (!isAdminAuthorized || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const t = ev.target;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      const pane = document.getElementById('ctl-cur');
+      if (!pane || pane.offsetParent === null) return; // 只在「大螢幕投影同步」分頁顯示時啟用
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); nextSlide(); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); prevSlide(); }
+    });
+
     function renderAdminThumbs() {
       const box = document.getElementById('admin-ppt-thumbs');
       if (!box) return;
@@ -7137,6 +7186,7 @@
       updateAdminThumbActive();
     }
     function updateAdminThumbActive() {
+      updateCtlPreview();
       document.querySelectorAll('#admin-ppt-thumbs [data-thumb]').forEach(b => {
         const on = Number(b.dataset.thumb) === currentSlide;
         b.classList.toggle('border-amber-400', on);
