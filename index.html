@@ -18,7 +18,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>2026 原音頌揚・聖誕傳愛｜聖誕小精靈的數位手扎</title>
+  <title>2026 原音頌揚・聖誕傳愛｜聖誕小精靈的電子手扎</title>
   <!-- LINE／Facebook 等貼連結時的預覽卡片（可自行修改下面 content 的文字） -->
   <meta name="description" content="2026 原音頌揚・聖誕傳愛｜12/6（日）敬請參與，喜樂即刻報到，點開看即時活動資訊！" />
   <meta property="og:type" content="website" />
@@ -3573,6 +3573,7 @@
     /* ==================== 跨分頁即時廣播通道 ==================== */
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('xmas2026_live_channel') : null;
 
+    let lastLocalPptSyncAt = 0;
     function broadcastSync(type, payload) {
       if (bc) {
         bc.postMessage({ type, payload, ts: Date.now() });
@@ -3625,6 +3626,7 @@
         selectSlide(syncedSlide, false);
         showToast('📖 主辦人已更新上午禮拜 PPT 簡報內容！');
       } else if (type === 'PPT_SLIDE_SYNC') {
+        lastLocalPptSyncAt = Date.now();
         const syncedSlide = Number(localStorage.getItem(PPT_SYNC_SLIDE_KEY) || 0);
         if (isProjectorReceiver || window.__FORCE_PROJECTOR_RECEIVER) {
           selectSlide(syncedSlide, false);
@@ -3875,7 +3877,7 @@
         localStorage.setItem(STAGE_OPEN_KEY, String(open));
         changed = true;
       }
-      if (Array.isArray(si.schedule) && si.schedule.length) {
+      if (!stageDirty && Array.isArray(si.schedule) && si.schedule.length) {
         const str = JSON.stringify(si.schedule);
         if (str !== JSON.stringify(stageSchedule)) {
           stageSchedule = si.schedule;
@@ -3890,9 +3892,11 @@
       }
     }
 
+    let stageDirty = false; // 管理員有尚未按「套用」的時程修改時，不被雲端資料覆蓋
     function renderStageScheduleInputs() {
       const container = document.getElementById('stage-schedule-inputs');
       if (!container) return;
+      container.oninput = () => { stageDirty = true; };
       container.innerHTML = stageSchedule
         .map(
           (st, i) => `
@@ -3918,6 +3922,7 @@
       readStageInputs();
       const last = stageSchedule[stageSchedule.length - 1];
       stageSchedule.push({ time: last ? last.time : '17:00', title: '新時段（請修改名稱與時間）', activeBadge: '🎄 新時段進行中' });
+      stageDirty = true;
       renderStageScheduleInputs();
       showToast('已新增時段，修改後請按「套用」');
     }
@@ -3925,6 +3930,7 @@
       if (stageSchedule.length <= 1) { showToast('至少需保留 1 個時段'); return; }
       readStageInputs();
       stageSchedule.splice(i, 1);
+      stageDirty = true;
       renderStageScheduleInputs();
       showToast('已刪除，請按「套用」才會同步到手機');
     }
@@ -3943,6 +3949,7 @@
 
     function resetStageSchedule() {
       stageSchedule = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+      stageDirty = false;
       renderStageScheduleInputs();
       pushStageSchedule('已恢復預設活動時程');
     }
@@ -3952,6 +3959,7 @@
       updateCountdownTick();
       broadcastSync('STAGE_UPDATE', { stageSchedule });
       if (!API_URL) {
+        stageDirty = false;
         setSysInfoStatus('⚠️ 尚未設定 API_URL：僅此瀏覽器可見，手機收不到');
         showToast(okMsg);
         return;
@@ -3966,6 +3974,7 @@
       const res = await apiPost({ action: 'setSystemInfo', adminPasscode: code, schedule: stageSchedule });
       sysInfoBusy = false;
       if (res && res.ok) {
+        stageDirty = false;
         setSysInfoStatus(`✅ 時程已同步到手機（${nowHMS()}）`);
         showToast(okMsg);
       } else {
@@ -4716,7 +4725,9 @@
         if (JSON.stringify(tlOverrides()) === snapshot) tlDirty = false;
         const ver = (res.timeline && res.timeline.updatedAt) || '';
         localStorage.setItem(TIMELINE_TEXTS_KEY, JSON.stringify({ texts, updatedAt: ver }));
-        showToast('✅ 活動流程已儲存並同步到所有手機');
+        const srvT = (res.timeline && res.timeline.texts) || {};
+        if (tlStructStr() && !srvT._struct) showToast('⚠️ 後端 Code.gs 尚未更新到最新版，新增／刪除的流程項目只存在這台電腦，請重新部署 Code.gs', 7000);
+        else showToast('✅ 活動流程已儲存並同步到所有手機');
       } else {
         showToast('❌ 活動流程同步失敗：' + syncErrText(res) + '（已先存在此瀏覽器）', 4500);
         clearTimeout(tlTimer);
@@ -4732,6 +4743,7 @@
       const prev = tlStored();
       const ver = String(t.updatedAt || '');
       if (prev && ver && prev.updatedAt === ver) return;
+      if (prev && ver && prev.updatedAt && ver < prev.updatedAt) return; // 收到較舊的快取資料，不覆蓋剛儲存的內容
       localStorage.setItem(TIMELINE_TEXTS_KEY, JSON.stringify({ texts: t.texts, updatedAt: ver }));
       tlApply(t.texts);
       tlStruct = tlStructParse(t.texts._struct);
@@ -7331,7 +7343,20 @@
       } else if (!code) {
         setSyncNote('⚠️ 找不到管理員驗證資訊，請鎖定後重新登入');
       } else {
+        pptPushQueue = { slide, live, code };
+        flushPptPush();
+      }
+    }
+    let pptPushQueue = null, pptPushBusy = false;
+    function flushPptPush() {
+      if (pptPushBusy || !pptPushQueue) return;
+      const { slide, live, code } = pptPushQueue;
+      pptPushQueue = null;
+      pptPushBusy = true;
+      {
         apiPost({ action: 'setPptState', adminPasscode: code, slide, count: getSlideCount(), live }).then(res => {
+          pptPushBusy = false;
+          if (pptPushQueue) flushPptPush(); // 連續翻頁只送最後一頁，且一次只送一個請求，避免伺服器收到亂序
           if (res && res.ok) {
             const t = new Date();
             setSyncNote(`已推送第 ${slide + 1} 頁（${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}）`);
@@ -7400,6 +7425,8 @@
         if (stamp === lastRemotePptStamp) return;
         lastRemotePptStamp = stamp;
         const isReceiver = isProjectorReceiver || window.__FORCE_PROJECTOR_RECEIVER;
+        // 同一台電腦的大螢幕視窗已由本機即時通道控制，不再採用雲端（可能延遲／亂序）的頁碼，避免畫面跳回上一頁
+        if (isReceiver && Date.now() - lastLocalPptSyncAt < 10 * 60 * 1000) return;
         if (isReceiver || (isPptFollowSync && !isProjectorMode)) {
           selectSlide(Number(st.slide) || 0, false);
           if (!isReceiver) showToast(`📖 已同步現場禮拜投影片（第 ${(Number(st.slide) || 0) + 1} 頁）`);
