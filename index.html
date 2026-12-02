@@ -196,6 +196,11 @@
     .tl-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
     .tl-detail { display: none; }
 
+    .welcome-float-note { display: none; margin-top: 0.6rem; }
+    html.welcome-mode .welcome-float-note { display: block; }
+    .welcome-float-note > span { display: inline-block; padding: 0.4rem 0.95rem; border-radius: 999px; background: rgba(255,255,255,0.95); color: #991b1b; font-weight: 900; font-size: 13px; box-shadow: 0 6px 16px rgba(0,0,0,0.25), 0 0 0 2px rgba(251,191,36,0.9); animation: wfn-float 2.6s ease-in-out infinite; }
+    @keyframes wfn-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) { .welcome-float-note > span { animation: none; } }
     .tl-removed { display: none !important; }
     .tl-admin-only { display: none; }
     body.edit-mode .tl-admin-only { display: inline-flex; }
@@ -872,6 +877,9 @@
           <p data-editable data-edit-key="subtitle" class="mt-2 hidden text-sm text-red-100 sm:block sm:text-base">
             上午雙校敬拜恩典滿滿・下午運動場跨代同樂衝刺！長輩看紙本手冊，年輕人一機掌握全場資訊。
           </p>
+
+          <!-- 歡迎頁浮動提示 -->
+          <div id="welcome-float-note" class="welcome-float-note"><span data-editable data-edit-key="floatnote">📢 活動資訊將於活動日12/06日開放使用</span></div>
 
           <!-- 三場地時間地點精簡卡 -->
           <div id="hero-locs" class="mt-2.5 grid grid-cols-3 gap-1.5 sm:mt-4 sm:gap-2">
