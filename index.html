@@ -535,7 +535,7 @@
       margin-bottom: 1.25rem !important;
     }
     /* 投影畫面只留 PPT 圖片：隱藏標題、分頁列、快拍牆、飄雪、音樂鈕、各種浮動視窗（只保留「即時公告」全螢幕遮罩） */
-    body.ppt-projector-mode > *:not(main):not(#urgent-overlay):not(script):not(style) { display: none !important; }
+    body.ppt-projector-mode > *:not(main):not(#urgent-overlay):not(#snow-canvas):not(script):not(style) { display: none !important; }
     body.ppt-projector-mode #ppt-card-wrapper > :not(#ppt-stage) { display: none !important; }
     body.ppt-projector-mode #projector-hint { display: none !important; }
     /* 即時公告（投影畫面）：只蓋住畫面上方 1/4，不遮擋 PPT 主要內容；手機端維持全螢幕 */
@@ -1770,6 +1770,20 @@
           </div>
         </div>
 
+        <!-- 區塊 A2：開場「重要布達」確認視窗內容（所有人進入手冊時必須勾選確認） -->
+        <div class="rounded-2xl border border-amber-300 bg-amber-50/50 p-4">
+          <h5 class="text-sm font-black text-amber-900">🔔 開場重要布達視窗內容（進入手冊時跳出、需勾選確認）</h5>
+          <p class="mt-0.5 text-[11px] text-gray-600">編輯後會同步到所有手機。內容可換行；若另外發布了「即時新布達」，視窗會優先顯示最新的即時布達。</p>
+          <input id="mand-title" type="text" maxlength="100" class="mt-2 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-bold" placeholder="視窗標題" />
+          <textarea id="mand-body" rows="7" maxlength="3000" class="mt-2 w-full rounded-xl border border-gray-300 bg-white p-3 text-xs" placeholder="布達內容（可換行）"></textarea>
+          <label class="mt-2 flex items-center gap-2 text-xs font-bold text-gray-700"><input id="mand-reread" type="checkbox" checked class="h-4 w-4" /> 儲存後要求所有人重新確認（已確認過的人會再次跳出視窗）</label>
+          <div class="mt-2.5 flex flex-wrap justify-end gap-2">
+            <button onclick="openMandatoryModal()" class="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-black text-amber-900">👁 預覽視窗</button>
+            <button onclick="resetMandatoryNotice()" class="rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-600">↺ 恢復內建內容</button>
+            <button onclick="saveMandatoryNotice()" class="rounded-xl bg-xmas-red px-4 py-2 text-xs font-black text-white shadow hover:bg-xmas-darkred">💾 儲存並同步</button>
+          </div>
+        </div>
+
           </section>
           <section data-pane="sticky" class="admin-pane hidden space-y-4">
         <!-- 區塊 I：常駐公告管理（長期顯示於公告欄，與臨時即時公告分開） -->
@@ -2083,12 +2097,29 @@
                 id="admin-snow-count"
                 type="range"
                 min="10"
-                max="100"
+                max="200"
                 step="5"
                 value="40"
                 oninput="updateSnowParams()"
                 class="mt-2 w-full accent-sky-600"
               />
+            </div>
+            <div class="rounded-xl border border-sky-200 bg-white p-3">
+              <div class="text-xs font-bold text-gray-700">粒子樣式</div>
+              <select id="particle-style" onchange="updateParticleParams()" class="mt-2 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-bold">
+                <option value="snow">❄️ 雪花</option>
+                <option value="star">✨ 金色星光</option>
+                <option value="confetti">🎊 彩紙</option>
+                <option value="ball">🔴 聖誕彩球</option>
+              </select>
+            </div>
+            <div class="rounded-xl border border-sky-200 bg-white p-3">
+              <div class="flex items-center justify-between text-xs font-bold text-gray-700"><span>粒子大小</span><span id="particle-size-label" class="font-black text-sky-700">×1</span></div>
+              <input id="particle-size" type="range" min="0.5" max="3" step="0.1" value="1" oninput="updateParticleParams()" class="mt-2 w-full accent-sky-600" />
+            </div>
+            <div class="rounded-xl border border-sky-200 bg-white p-3">
+              <div class="flex items-center justify-between text-xs font-bold text-gray-700"><span>飄落速度</span><span id="particle-speed-label" class="font-black text-sky-700">×1</span></div>
+              <input id="particle-speed" type="range" min="0.3" max="4" step="0.1" value="1" oninput="updateParticleParams()" class="mt-2 w-full accent-sky-600" />
             </div>
             <div class="rounded-xl border border-sky-200 bg-white p-3">
               <div class="flex items-center justify-between text-xs font-bold text-gray-700">
@@ -3664,6 +3695,13 @@
     let isSnowEnabled = localStorage.getItem(SNOW_ENABLED_KEY) !== 'false';
     let snowFlakeCount = Number(localStorage.getItem(SNOW_COUNT_KEY) || 40);
     let snowFlakes = [];
+    const PARTICLE_KEY = 'xmas2026_particle_cfg';
+    let particleCfg = { style: 'snow', size: 1, speed: 1 };
+    function loadParticleCfg() {
+      try { const o = JSON.parse(localStorage.getItem(PARTICLE_KEY) || 'null'); if (o) particleCfg = { style: ['snow', 'star', 'confetti', 'ball'].includes(o.style) ? o.style : 'snow', size: Math.min(3, Math.max(0.5, Number(o.size) || 1)), speed: Math.min(4, Math.max(0.3, Number(o.speed) || 1)) }; } catch (e) {}
+    }
+    loadParticleCfg();
+    const CONFETTI_COLORS = ['#ef4444', '#22c55e', '#facc15', '#38bdf8', '#f472b6', '#ffffff'];
 
     function rebuildSnowFlakes(width, height) {
       snowFlakes = Array.from({ length: snowFlakeCount }, () => ({
@@ -3671,7 +3709,9 @@
         y: Math.random() * height,
         r: Math.random() * 2.8 + 1.4,
         d: Math.random() * 0.65 + 0.35,
-        phase: Math.random() * Math.PI * 2
+        phase: Math.random() * Math.PI * 2,
+        c: Math.floor(Math.random() * CONFETTI_COLORS.length),
+        rot: Math.random() * Math.PI * 2
       }));
     }
 
@@ -3699,11 +3739,29 @@
       const countLabel = document.getElementById('snow-count-label');
       if (slider) slider.value = snowFlakeCount;
       if (countLabel) countLabel.textContent = `${snowFlakeCount} 片`;
+      const ss = document.getElementById('particle-style'), sz = document.getElementById('particle-size'), sp = document.getElementById('particle-speed');
+      if (ss) ss.value = particleCfg.style;
+      if (sz) sz.value = particleCfg.size;
+      if (sp) sp.value = particleCfg.speed;
+      const szl = document.getElementById('particle-size-label'), spl = document.getElementById('particle-speed-label');
+      if (szl) szl.textContent = '×' + particleCfg.size;
+      if (spl) spl.textContent = '×' + particleCfg.speed;
+    }
+    function updateParticleParams() {
+      particleCfg = {
+        style: document.getElementById('particle-style').value,
+        size: Number(document.getElementById('particle-size').value) || 1,
+        speed: Number(document.getElementById('particle-speed').value) || 1
+      };
+      try { localStorage.setItem(PARTICLE_KEY, JSON.stringify(particleCfg)); } catch (e) {}
+      updateSnowButtonsUI();
+      broadcastSync('SNOW_UPDATE', { isSnowEnabled, snowFlakeCount });
     }
 
     function loadSnowSettingsFromStorage() {
       isSnowEnabled = localStorage.getItem(SNOW_ENABLED_KEY) !== 'false';
       snowFlakeCount = Number(localStorage.getItem(SNOW_COUNT_KEY) || 40);
+      loadParticleCfg();
       rebuildSnowFlakes(window.innerWidth, window.innerHeight);
       updateSnowButtonsUI();
     }
@@ -3743,27 +3801,59 @@
       function draw() {
         ctx.clearRect(0, 0, width, height);
         if (isSnowEnabled) {
-          // 加上微光暈與淡淡外框，確保雪花飄過白底與深色 PPT 投影片都能清晰看見
+          const S = particleCfg.size, V = particleCfg.speed, st = particleCfg.style;
           ctx.save();
-          ctx.shadowColor = 'rgba(14, 116, 144, 0.45)';
-          ctx.shadowBlur = 4;
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          for (const f of snowFlakes) {
-            ctx.moveTo(f.x + f.r, f.y);
-            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          if (st === 'snow') {
+            // 加上微光暈與淡淡外框，確保雪花飄過白底與深色 PPT 投影片都能清晰看見
+            ctx.shadowColor = 'rgba(14, 116, 144, 0.45)';
+            ctx.shadowBlur = 4;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            for (const f of snowFlakes) {
+              ctx.moveTo(f.x + f.r * S, f.y);
+              ctx.arc(f.x, f.y, f.r * S, 0, Math.PI * 2);
+            }
+            ctx.fill();
+            ctx.stroke();
+          } else if (st === 'star') {
+            ctx.shadowColor = 'rgba(250, 204, 21, 0.9)';
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.95)';
+            ctx.beginPath();
+            for (const f of snowFlakes) {
+              const r = f.r * 2.2 * S, tw = 0.55 + 0.45 * Math.sin(f.phase + f.y * 0.03);
+              const a = r * tw, b = r * 0.28;
+              ctx.moveTo(f.x, f.y - a); ctx.lineTo(f.x + b, f.y - b); ctx.lineTo(f.x + a, f.y); ctx.lineTo(f.x + b, f.y + b);
+              ctx.lineTo(f.x, f.y + a); ctx.lineTo(f.x - b, f.y + b); ctx.lineTo(f.x - a, f.y); ctx.lineTo(f.x - b, f.y - b); ctx.closePath();
+            }
+            ctx.fill();
+          } else if (st === 'confetti') {
+            for (const f of snowFlakes) {
+              ctx.save();
+              ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+              ctx.fillStyle = CONFETTI_COLORS[f.c];
+              ctx.fillRect(-f.r * S, -f.r * S * 0.5, f.r * 2 * S, f.r * S);
+              ctx.restore();
+              f.rot += 0.03 * V;
+            }
+          } else { // ball：聖誕彩球
+            const cols = ['#dc2626', '#16a34a', '#f59e0b'];
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+            for (const f of snowFlakes) {
+              ctx.fillStyle = cols[f.c % 3];
+              ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 1.7 * S, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
           }
-          ctx.fill();
-          ctx.stroke();
           ctx.restore();
 
           for (const f of snowFlakes) {
-            f.y += f.d;
-            f.x += Math.sin(f.y * 0.012 + f.phase) * 0.45;
-            if (f.y > height + 6) {
-              f.y = -6;
+            f.y += f.d * V * (st === 'confetti' ? 1.6 : 1);
+            f.x += Math.sin(f.y * 0.012 + f.phase) * 0.45 * V;
+            if (f.y > height + 20) {
+              f.y = -20;
               f.x = Math.random() * width;
             }
           }
@@ -6317,6 +6407,7 @@
         applyStickyFromServer(live.sticky);
         applyWelcomeFromServer(live.welcome);
         applyMusicFromServer(live.music);
+        applyMandatoryFromServer(live.mandatory === undefined ? undefined : live.mandatory);
         applyDanmakuFromServer(live.danmaku);
         applyPptRemoteFromServer(live.pptRemote === undefined ? undefined : live.pptRemote);
         applyPhotosFromServer(live.photosV);
@@ -6588,8 +6679,70 @@
       showToast('已清除全部即時公告');
     }
 
+
+    /* ==================== 開場重要布達：可編輯 ==================== */
+    const MAND_KEY = 'xmas2026_mandatory_notice';
+    const MAND_BUILTIN = {
+      title: document.getElementById('modal-notice-title').textContent.trim(),
+      bodyHtml: document.getElementById('modal-notice-body').innerHTML,
+      bodyText: document.getElementById('modal-notice-body').innerText.replace(/\n{3,}/g, '\n\n').trim()
+    };
+    function getMandatory() {
+      try { const m = JSON.parse(localStorage.getItem(MAND_KEY) || 'null'); if (m && m.title && m.body) return m; } catch (e) {}
+      return null;
+    }
+    function renderMandatoryDefault() {
+      const t = document.getElementById('modal-notice-title');
+      const b = document.getElementById('modal-notice-body');
+      if (!t || !b) return;
+      const hasLive = (() => { try { return getLiveNotices().length > 0 && !!localStorage.getItem(LIVE_VER_KEY); } catch (e) { return false; } })();
+      if (hasLive) return; // 即時布達優先
+      const m = getMandatory();
+      if (m) {
+        t.textContent = m.title;
+        b.innerHTML = `<div class="rounded-2xl border border-red-200 bg-red-50/70 p-4"><p class="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">${escapeHtml(m.body)}</p></div>`;
+      } else {
+        t.textContent = MAND_BUILTIN.title;
+        b.innerHTML = MAND_BUILTIN.bodyHtml;
+      }
+    }
+    function fillMandatoryForm() {
+      const m = getMandatory();
+      const ti = document.getElementById('mand-title'), bo = document.getElementById('mand-body');
+      if (ti && document.activeElement !== ti) ti.value = m ? m.title : MAND_BUILTIN.title;
+      if (bo && document.activeElement !== bo) bo.value = m ? m.body : MAND_BUILTIN.bodyText;
+    }
+    function applyMandatoryFromServer(m) {
+      if (m === undefined) return;
+      const next = m && m.title ? { title: String(m.title), body: String(m.body || ''), ver: String(m.ver || '') } : null;
+      const cur = getMandatory();
+      if (JSON.stringify(next) === JSON.stringify(cur ? { title: cur.title, body: cur.body, ver: cur.ver || '' } : null)) return;
+      try { if (next) localStorage.setItem(MAND_KEY, JSON.stringify(next)); else localStorage.removeItem(MAND_KEY); } catch (e) {}
+      renderMandatoryDefault();
+      fillMandatoryForm();
+      if (!isAdminAuthorized && !isWelcomeMode() && !isReceiverMode() && typeof checkMandatoryNotice === 'function') checkMandatoryNotice();
+    }
+    async function saveMandatoryNotice() {
+      const title = document.getElementById('mand-title').value.trim();
+      const body = document.getElementById('mand-body').value.trim();
+      if (!title || !body) { showToast('標題與內容都要填寫'); return; }
+      const res = await apiPost({ action: 'setMandatory', adminPasscode: sessionStorage.getItem(ADMIN_CODE_SESSION_KEY), title, body, requireReread: document.getElementById('mand-reread').checked });
+      if (res && res.ok) {
+        const m = res.mandatory || {};
+        applyMandatoryFromServer({ title: m.title || title, body: m.body || body, ver: m.ver || '' });
+        showToast('✅ 重要布達已儲存並同步');
+      } else showToast('儲存失敗：' + ((res && res.error) || '連線失敗'));
+    }
+    async function resetMandatoryNotice() {
+      if (!confirm('恢復成內建的重要布達內容？')) return;
+      const res = await apiPost({ action: 'setMandatory', adminPasscode: sessionStorage.getItem(ADMIN_CODE_SESSION_KEY), reset: true });
+      if (res && res.ok) { applyMandatoryFromServer(null); showToast('已恢復內建內容'); } else showToast('操作失敗：' + ((res && res.error) || '連線失敗'));
+    }
+    window.addEventListener('DOMContentLoaded', () => { renderMandatoryDefault(); fillMandatoryForm(); });
+
     function getCurrentNoticeVersion() {
-      return localStorage.getItem('xmas2026_latest_notice_ver') || 'v2026.12.06-A';
+      const m = getMandatory();
+      return (localStorage.getItem('xmas2026_latest_notice_ver') || 'v2026.12.06-A') + (m && m.ver ? '+' + m.ver : '');
     }
 
     function syncModalWithLatestNotice(notice) {
