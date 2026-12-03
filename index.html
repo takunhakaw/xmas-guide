@@ -65,6 +65,9 @@
     }
 
     /* 飄雪畫布 */
+    #proj-fs-btn { display: none; position: fixed; top: 10px; right: 10px; z-index: 9990; padding: 8px 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,0.72); color: #fde68a; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.4); transition: opacity .4s; }
+    body.ppt-projector-mode #proj-fs-btn { display: block; }
+    #proj-fs-btn.idle { opacity: 0; pointer-events: none; }
     #snow-canvas {
       position: fixed;
       inset: 0;
@@ -535,7 +538,7 @@
       margin-bottom: 1.25rem !important;
     }
     /* 投影畫面只留 PPT 圖片：隱藏標題、分頁列、快拍牆、飄雪、音樂鈕、各種浮動視窗（只保留「即時公告」全螢幕遮罩） */
-    body.ppt-projector-mode > *:not(main):not(#urgent-overlay):not(#snow-canvas):not(script):not(style) { display: none !important; }
+    body.ppt-projector-mode > *:not(main):not(#urgent-overlay):not(#snow-canvas):not(#proj-fs-btn):not(script):not(style) { display: none !important; }
     body.ppt-projector-mode #ppt-card-wrapper > :not(#ppt-stage) { display: none !important; }
     body.ppt-projector-mode #projector-hint { display: none !important; }
     /* 即時公告（投影畫面）：只蓋住畫面上方 1/4，不遮擋 PPT 主要內容；手機端維持全螢幕 */
@@ -650,6 +653,7 @@
 <body class="font-sans antialiased selection:bg-xmas-red selection:text-white">
   <!-- 輕量飄雪畫布 -->
   <canvas id="snow-canvas"></canvas>
+  <button id="proj-fs-btn" type="button" onclick="toggleProjectorFullscreen()">⛶ 進入全螢幕</button>
 
   <!-- 即時新公告頂部緊急推播橫幅 -->
   <!-- 即時布達全螢幕遮罩：不論目前在哪個畫面（含 PPT 全螢幕）都會蓋過一切，需按「我知道了」才關閉 -->
@@ -3688,6 +3692,35 @@
         }
       }
     }
+
+
+    /* ==================== 投影畫面：一鍵全螢幕（取代手動按 F11） ==================== */
+    function projFsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    async function toggleProjectorFullscreen() {
+      try {
+        if (projFsActive()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else await (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement);
+      } catch (e) { showToast('此瀏覽器不允許全螢幕，請改按 F11'); }
+    }
+    (function () {
+      const btn = document.getElementById('proj-fs-btn');
+      let t = null;
+      function label() { btn.textContent = projFsActive() ? '⤢ 退出全螢幕（Esc）' : '⛶ 進入全螢幕'; }
+      function wake() {
+        btn.classList.remove('idle');
+        clearTimeout(t);
+        t = setTimeout(() => btn.classList.add('idle'), 3500);
+      }
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { label(); wake(); }));
+      document.addEventListener('mousemove', wake);
+      document.addEventListener('keydown', ev => {
+        if (!document.body.classList.contains('ppt-projector-mode')) return;
+        if ((ev.key === 'f' || ev.key === 'F') && !/^(INPUT|TEXTAREA)$/.test((ev.target || {}).tagName || '')) toggleProjectorFullscreen();
+      });
+      // 在投影畫面上雙擊也可切換全螢幕
+      document.addEventListener('dblclick', () => { if (document.body.classList.contains('ppt-projector-mode')) toggleProjectorFullscreen(); });
+      label(); wake();
+    })();
 
     /* ==================== 1. 立體冰藍光暈飄雪動畫（可開關與調整密度，可飄過深/淺色 PPT） ==================== */
     const SNOW_ENABLED_KEY = 'xmas2026_snow_enabled';
