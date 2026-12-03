@@ -1711,6 +1711,22 @@
               🔒 目前未開放（點擊立即開放現場資訊）
             </button>
           </div>
+          <div class="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-amber-200 bg-white p-3 sm:grid-cols-2">
+            <label class="text-xs font-black text-gray-700">📅 活動日期（倒數與所有時段都以此日期計算）
+              <input id="st-event-date" type="date" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm font-bold" oninput="stageDirty = true" />
+            </label>
+            <label class="text-xs font-black text-gray-700">⏰ 時段開始前提醒
+              <select id="st-remind-min" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm font-bold" onchange="stageDirty = true">
+                <option value="0">不提前提醒（只在準時提醒）</option>
+                <option value="3">提前 3 分鐘</option>
+                <option value="5">提前 5 分鐘</option>
+                <option value="10">提前 10 分鐘</option>
+                <option value="15">提前 15 分鐘</option>
+                <option value="30">提前 30 分鐘</option>
+              </select>
+            </label>
+            <p class="text-[11px] text-gray-500 sm:col-span-2">下方第一個時段的時間就是「活動開始時間」（歡迎頁倒數的目標）；改完請按「套用」同步到所有手機。</p>
+          </div>
           <div id="stage-schedule-inputs" class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
           <div class="mt-2.5 flex flex-wrap justify-end gap-2">
             <button onclick="addStageRow()" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50">
@@ -3910,7 +3926,35 @@
     let isStageInfoOpen = localStorage.getItem(STAGE_OPEN_KEY) === 'true';
     let stageSchedule = JSON.parse(localStorage.getItem(STAGE_SCHEDULE_KEY) || 'null') || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
 
+    const STAGE_META_KEY = 'xmas2026_stage_meta';
+    const DEFAULT_EVENT_DATE = '2026-12-06';
+    let stageMeta = { eventDate: DEFAULT_EVENT_DATE, remindMin: 10 };
+    function loadStageMeta() {
+      try {
+        const o = JSON.parse(localStorage.getItem(STAGE_META_KEY) || 'null');
+        if (o) stageMeta = {
+          eventDate: /^\d{4}-\d{2}-\d{2}$/.test(o.eventDate || '') ? o.eventDate : DEFAULT_EVENT_DATE,
+          remindMin: Number.isFinite(Number(o.remindMin)) ? Math.max(0, Math.min(120, Number(o.remindMin))) : 10
+        };
+      } catch (e) {}
+    }
+    loadStageMeta();
+    function saveStageMetaLocal() { try { localStorage.setItem(STAGE_META_KEY, JSON.stringify(stageMeta)); } catch (e) {} }
+    function updateCdLabel() {
+      const el = document.getElementById('countdown-default-label');
+      if (!el || !stageSchedule.length) return;
+      const t = [...stageSchedule].sort((a, b) => String(a.time).localeCompare(String(b.time)))[0].time;
+      const txt = el.textContent;
+      const next = txt.replace(/距離\s*\d{4}\/\d{2}\/\d{2}\s*\d{2}:\d{2}/, `距離 ${stageMeta.eventDate.replace(/-/g, '/')} ${t}`);
+      if (next !== txt) el.textContent = next;
+    }
+    function readStageMetaInputs() {
+      const d = document.getElementById('st-event-date'), r = document.getElementById('st-remind-min');
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d.value)) stageMeta.eventDate = d.value;
+      if (r) stageMeta.remindMin = Number(r.value);
+    }
     function loadStageSettingsFromStorage() {
+      loadStageMeta();
       isStageInfoOpen = localStorage.getItem(STAGE_OPEN_KEY) === 'true';
       stageSchedule = JSON.parse(localStorage.getItem(STAGE_SCHEDULE_KEY) || 'null') || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
       updateStageOpenButtonUI();
@@ -4021,6 +4065,15 @@
         localStorage.setItem(STAGE_OPEN_KEY, String(open));
         changed = true;
       }
+      if (!stageDirty) {
+        const nd = si.eventDate || DEFAULT_EVENT_DATE;
+        const nr = typeof si.remindMin === 'number' ? si.remindMin : 10;
+        if (nd !== stageMeta.eventDate || nr !== stageMeta.remindMin) {
+          stageMeta = { eventDate: nd, remindMin: nr };
+          saveStageMetaLocal();
+          changed = true;
+        }
+      }
       if (!stageDirty && Array.isArray(si.schedule) && si.schedule.length) {
         const str = JSON.stringify(si.schedule);
         if (str !== JSON.stringify(stageSchedule)) {
@@ -4041,6 +4094,9 @@
       const container = document.getElementById('stage-schedule-inputs');
       if (!container) return;
       container.oninput = () => { stageDirty = true; };
+      const di = document.getElementById('st-event-date'), ri = document.getElementById('st-remind-min');
+      if (di && document.activeElement !== di && !stageDirty) di.value = stageMeta.eventDate;
+      if (ri && document.activeElement !== ri && !stageDirty) ri.value = String(stageMeta.remindMin);
       container.innerHTML = stageSchedule
         .map(
           (st, i) => `
@@ -4099,6 +4155,8 @@
     }
 
     async function pushStageSchedule(okMsg) {
+      readStageMetaInputs();
+      saveStageMetaLocal();
       localStorage.setItem(STAGE_SCHEDULE_KEY, JSON.stringify(stageSchedule));
       updateCountdownTick();
       broadcastSync('STAGE_UPDATE', { stageSchedule });
@@ -4115,7 +4173,7 @@
       }
       sysInfoBusy = true;
       setSysInfoStatus('⏳ 同步中…');
-      const res = await apiPost({ action: 'setSystemInfo', adminPasscode: code, schedule: stageSchedule });
+      const res = await apiPost({ action: 'setSystemInfo', adminPasscode: code, schedule: stageSchedule, eventDate: stageMeta.eventDate, remindMin: stageMeta.remindMin });
       sysInfoBusy = false;
       if (res && res.ok) {
         stageDirty = false;
@@ -4141,7 +4199,8 @@
 
     function updateCountdownTick() {
       const now = Date.now();
-      const baseDate = '2026-12-06';
+      const baseDate = stageMeta.eventDate;
+      updateCdLabel();
       const nodes = stageSchedule.map(st => ({
         ...st,
         ts: new Date(`${baseDate}T${st.time}:00+08:00`).getTime()
@@ -4159,7 +4218,7 @@
         statusEl.classList.add('hidden');
         defaultLabel.classList.remove('hidden');
         grid.classList.remove('hidden');
-        const firstTarget = nodes[0]?.ts || new Date('2026-12-06T09:00:00+08:00').getTime();
+        const firstTarget = nodes[0]?.ts || new Date(stageMeta.eventDate + 'T09:00:00+08:00').getTime();
         renderDigits(Math.max(0, firstTarget - now));
         renderStageFloat(nodes, now, 0, false);
         return;
@@ -4245,7 +4304,7 @@
         .join('');
     }
 
-    /* ---- 時段提醒視窗：每個時段「開始前 10 分鐘」與「準時」各提醒一次 ---- */
+    /* ---- 時段提醒視窗：每個時段「開始前 N 分鐘（後台可調）」與「準時」各提醒一次 ---- */
     const REMIND_KEY = 'xmas2026_stage_reminded';
     let reminderTimer = null;
 
@@ -4269,7 +4328,7 @@
           showStageReminder('start', n, 0);
           return;
         }
-        if (now >= n.ts - 10 * 60000 && now < n.ts && !done.includes(preKey)) {
+        if (stageMeta.remindMin > 0 && now >= n.ts - stageMeta.remindMin * 60000 && now < n.ts && !done.includes(preKey)) {
           done.push(preKey);
           localStorage.setItem(REMIND_KEY, JSON.stringify(done.slice(-40)));
           showStageReminder('pre', n, Math.ceil((n.ts - now) / 60000));
