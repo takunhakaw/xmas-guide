@@ -1879,6 +1879,8 @@
               <button type="button" onclick="jumpToSlideNum(document.getElementById('admin-jump-input').value)" class="ml-1 rounded-lg bg-indigo-600 px-2 py-1 text-white">前往</button></label>
             <button onclick="toggleProjectorMode(true)" class="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-black text-amber-300 shadow hover:bg-black">🖥️ 本視窗滿版投影</button>
             <button onclick="openIndependentProjectorWindow()" class="rounded-xl bg-xmas-darkred px-3.5 py-2 text-xs font-black text-white shadow hover:bg-red-900">🪟 彈出獨立大螢幕投影視窗</button>
+            <button id="proj-notice-toggle" onclick="toggleProjNotice()" class="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-black text-white shadow hover:bg-emerald-800">📢 大螢幕公告：開</button>
+            <button onclick="showLatestOnProjector()" class="rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-black text-emerald-900 shadow-sm hover:bg-emerald-50">📣 立即在大螢幕顯示最新公告</button>
           </div>
           <!-- 上一頁／目前／下一頁 大預覽 -->
           <div class="mt-3 rounded-xl bg-white p-2 ring-1 ring-indigo-200">
@@ -3702,6 +3704,10 @@
       } else if (type === 'SCORE_UPDATE') {
         loadScoreboard();
         renderScores();
+      } else if (type === 'PROJ_NOTICE') {
+        onProjNoticeSync(false);
+      } else if (type === 'PROJ_NOTICE_SHOW') {
+        onProjNoticeSync(true);
       } else if (type === 'SNOW_UPDATE') {
         loadSnowSettingsFromStorage();
       } else if (type === 'PPT_CUSTOM_UPDATE') {
@@ -5949,9 +5955,14 @@
       const sel = document.getElementById('pa-answer');
       if (!sel || sel.value === '') return showToast('請先選擇正確答案');
       const label = prophecyState.options[Number(sel.value)];
-      if (!confirm(`確定公布正確答案為「${label}」？公布後會眾手機會立刻看到。`)) return;
+      if (!confirm(`確定公布正確答案為「${label}」？\n會同時公布答對名單，所有手機會立刻看到。`)) return;
       const res = await prophecyAdminCall({ action: 'revealProphecy', answer: Number(sel.value) });
-      if (res) { setPaMsg('🔵 已公布答案，接著可公布答對名單'); refreshProphecyAdmin(true); }
+      if (res) {
+        // 舊版後端不會自動帶出名單時，補送一次「公布名單」
+        if (res.prophecy && !res.prophecy.listPublished) await prophecyAdminCall({ action: 'publishProphecyList' });
+        setPaMsg('📋 已公布答案與答對名單，可以開始抽籤');
+        refreshProphecyAdmin(true);
+      }
     }
     // 第一階段：公布答對名單
     async function publishProphecyList() {
@@ -6041,7 +6052,7 @@
                 <option value="">選擇正確答案…</option>
                 ${p.options.map((o, i) => `<option value="${i}" ${(revealed && i === p.answer) || (!revealed && i === preIdx) ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
               </select>
-              <button onclick="revealProphecy()" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-black text-white hover:bg-blue-700">📜 ${revealed ? '更新答案' : '公布答案'}</button>
+              <button onclick="revealProphecy()" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-black text-white hover:bg-blue-700">📜 ${revealed ? '更新答案並重新公布名單' : '公布答案與答對名單'}</button>
               ${!revealed && preIdx >= 0 ? `<span class="text-[11px] font-bold text-gray-500">${presetIdx >= 0 ? '已依事先設定的答案預選，請確認' : '已依積分板最高分預選，請確認'}</span>` : ''}` : ''}
             <button onclick="clearProphecy()" class="ml-auto rounded-lg bg-red-100 px-3 py-1.5 text-xs font-black text-xmas-red hover:bg-red-200">🗑 清除競猜</button>
           </div>
@@ -6481,8 +6492,41 @@
         .sort((a, b) => noticeAt(b) - noticeAt(a));
     }
 
+
+    /* ==================== 大螢幕（第二螢幕）即時公告開關 ==================== */
+    const PROJ_NOTICE_KEY = 'xmas2026_proj_notice_on';
+    function isProjNoticeOn() { try { return localStorage.getItem(PROJ_NOTICE_KEY) !== '0'; } catch (e) { return true; } }
+    function isProjectorContext() { return isReceiverMode() || document.body.classList.contains('ppt-projector-mode'); }
+    function updateProjNoticeBtn() {
+      const b = document.getElementById('proj-notice-toggle');
+      if (!b) return;
+      const on = isProjNoticeOn();
+      b.textContent = on ? '📢 大螢幕公告：開' : '🔕 大螢幕公告：關';
+      b.className = 'rounded-xl px-3.5 py-2 text-xs font-black text-white shadow ' + (on ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-gray-500 hover:bg-gray-600');
+    }
+    function toggleProjNotice() {
+      const on = !isProjNoticeOn();
+      try { localStorage.setItem(PROJ_NOTICE_KEY, on ? '1' : '0'); } catch (e) {}
+      updateProjNoticeBtn();
+      broadcastSync('PROJ_NOTICE', { on });
+      showToast(on ? '📢 大螢幕會顯示即時公告（10 秒）' : '🔕 大螢幕不再顯示即時公告（手機不受影響）');
+    }
+    function showLatestOnProjector() {
+      broadcastSync('PROJ_NOTICE_SHOW', { at: Date.now() });
+      showToast('已通知大螢幕顯示最新公告 10 秒');
+    }
+    function onProjNoticeSync(show) {
+      if (!isProjectorContext()) { updateProjNoticeBtn(); return; }
+      if (show) {
+        const latest = getLiveNotices().slice().sort((a, b) => noticeAt(b) - noticeAt(a))[0];
+        if (latest) { urgentPreview = false; renderUrgent([latest], false); } else showToast('目前沒有即時公告');
+      } else if (!isProjNoticeOn()) hideUrgent();
+    }
+    window.addEventListener('DOMContentLoaded', updateProjNoticeBtn);
+
     function showUrgentIfNeeded(extra) {
       if (urgentPreview) return;
+      if (isProjectorContext() && !isProjNoticeOn()) return; // 大螢幕公告已關閉
       const existing = new Set(getLiveNotices().map(n => n.id));
       const fresh = getUrgentFreshList();
       if (isUrgentVisible()) {
