@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+  <script>if (/[?&]wall=1/.test(location.search)) document.documentElement.classList.add('wall-mode');</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -65,6 +66,24 @@
     }
 
     /* 飄雪畫布 */
+
+    /* ===== 彈幕牆大螢幕視窗（?wall=1） ===== */
+    html.wall-mode body > *:not(#wall-stage):not(#snow-canvas):not(#proj-fs-btn):not(script):not(style) { display: none !important; }
+    html.wall-mode, html.wall-mode body { overflow: hidden !important; background: #0b1220; }
+    html.wall-mode #proj-fs-btn { display: block; }
+    #wall-stage { display: none; position: fixed; inset: 0; z-index: 30; flex-direction: column; background: radial-gradient(ellipse at 50% 0%, #7f1d1d 0%, #1e1b2e 55%, #0b1220 100%); color: #fff; }
+    html.wall-mode #wall-stage { display: flex; }
+    #wall-stage .wall-head { flex: none; text-align: center; padding: 1.2vh 2vw 0.6vh; }
+    #wall-stage .wall-title { font-size: clamp(1.6rem, 3.6vw, 3.6rem); font-weight: 900; color: #fde68a; text-shadow: 0 0 18px rgba(251,191,36,0.55); letter-spacing: 0.08em; }
+    #wall-stage .wall-sub { font-size: clamp(0.8rem, 1.3vw, 1.3rem); font-weight: 700; color: #fecaca; }
+    #wall-stage .wall-lanes { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0.5vh 0 1.5vh; overflow: hidden; }
+    #wall-stage .wall-lane { overflow: hidden; }
+    #wall-stage .wall-track { display: flex; width: max-content; gap: 1.6vw; padding: 0 0.8vw; animation: marqueeScroll 60s linear infinite; }
+    #wall-stage .wall-track.rev { animation-name: marqueeScrollReverse; }
+    #wall-stage .wall-card { width: clamp(20rem, 30vw, 34rem); flex: none; border-radius: 1.4rem; border: 2px solid rgba(251,191,36,0.45); background: rgba(255,255,255,0.12); backdrop-filter: blur(6px); padding: 1.2vh 1.4vw; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+    #wall-stage .wall-text { font-size: clamp(1rem, 1.9vw, 2rem); font-weight: 700; line-height: 1.4; color: #fffbeb; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    #wall-stage .wall-name { margin-top: 0.5vh; font-size: clamp(0.85rem, 1.4vw, 1.5rem); font-weight: 900; color: #fcd34d; text-align: right; }
+    #wall-stage .wall-empty { margin: auto; font-size: clamp(1.4rem, 3vw, 3rem); font-weight: 900; color: #fde68a; text-align: center; }
     #proj-fs-btn { display: none; position: fixed; top: 10px; right: 10px; z-index: 9990; padding: 8px 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,0.72); color: #fde68a; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.4); transition: opacity .4s; }
     body.ppt-projector-mode #proj-fs-btn { display: block; }
     #proj-fs-btn.idle { opacity: 0; pointer-events: none; }
@@ -655,6 +674,7 @@
 <body class="font-sans antialiased selection:bg-xmas-red selection:text-white">
   <!-- 輕量飄雪畫布 -->
   <canvas id="snow-canvas"></canvas>
+  <div id="wall-stage"><div class="wall-head"><div class="wall-title">🎄 聖誕跨世代祝福彈幕牆 🎁</div><div id="wall-sub" class="wall-sub"></div></div><div id="wall-lanes" class="wall-lanes"></div></div>
   <button id="proj-fs-btn" type="button" onclick="toggleProjectorFullscreen()">⛶ 進入全螢幕</button>
 
   <!-- 即時新公告頂部緊急推播橫幅 -->
@@ -1879,6 +1899,7 @@
               <button type="button" onclick="jumpToSlideNum(document.getElementById('admin-jump-input').value)" class="ml-1 rounded-lg bg-indigo-600 px-2 py-1 text-white">前往</button></label>
             <button onclick="toggleProjectorMode(true)" class="rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-black text-amber-300 shadow hover:bg-black">🖥️ 本視窗滿版投影</button>
             <button onclick="openIndependentProjectorWindow()" class="rounded-xl bg-xmas-darkred px-3.5 py-2 text-xs font-black text-white shadow hover:bg-red-900">🪟 彈出獨立大螢幕投影視窗</button>
+            <button onclick="openWallWindow()" class="rounded-xl bg-rose-700 px-3.5 py-2 text-xs font-black text-white shadow hover:bg-rose-800">💬 彈出彈幕牆大螢幕視窗</button>
             <button id="proj-notice-toggle" onclick="toggleProjNotice()" class="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-black text-white shadow hover:bg-emerald-800">📢 大螢幕公告：開</button>
             <button onclick="showLatestOnProjector()" class="rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-black text-emerald-900 shadow-sm hover:bg-emerald-50">📣 立即在大螢幕顯示最新公告</button>
           </div>
@@ -2197,6 +2218,7 @@
           <div class="flex items-center justify-between">
             <h5 class="text-sm font-black text-sky-950">🛡️ 心得與感謝彈幕審核佇列（核准後才跳上公開彈幕）</h5>
             <span id="admin-pending-summary" class="text-xs font-bold text-sky-800">待審核：0 則</span>
+            <button onclick="openWallWindow()" class="ml-2 rounded-lg bg-rose-700 px-2.5 py-1 text-[11px] font-black text-white shadow hover:bg-rose-800">💬 彈出彈幕牆大螢幕</button>
           </div>
           <div id="admin-pending-list" class="mt-3 space-y-2"></div>
 
@@ -8915,12 +8937,53 @@
       bar.className = len >= 135 ? 'h-full bg-xmas-red transition-all' : 'h-full bg-xmas-green transition-all';
     }
 
+
+    /* ==================== 祝福彈幕牆：獨立大螢幕視窗 ==================== */
+    const isWallMode = document.documentElement.classList.contains('wall-mode');
+    let wallSig = '';
+    function renderWallStage() {
+      const lanesEl = document.getElementById('wall-lanes');
+      if (!lanesEl) return;
+      const list = getApprovedDanmaku();
+      const sig = JSON.stringify(list.map(x => [x.id || '', x.name, x.text]));
+      if (sig === wallSig) return;
+      wallSig = sig;
+      const sub = document.getElementById('wall-sub');
+      if (sub) sub.textContent = list.length ? `已收到 ${list.length} 則祝福` : '';
+      if (!list.length) {
+        lanesEl.innerHTML = '<div class="wall-empty">還沒有祝福彈幕<br>快用手機掃碼，成為第一個留言的人吧！</div>';
+        return;
+      }
+      const LANES = list.length >= 5 ? 5 : Math.max(2, list.length);
+      const lanes = Array.from({ length: LANES }, () => []);
+      list.forEach((it, i) => lanes[i % LANES].push(it));
+      lanesEl.innerHTML = lanes.map((items, li) => {
+        let cards = items.slice();
+        while (cards.length < 6) cards = cards.concat(items); // 每排至少 6 張，避免出現空白
+        const dur = Math.max(45, cards.length * 9) + li * 6;
+        const one = cards.map(it => `<div class="wall-card"><div class="wall-text">「${escapeHtml(it.text)}」</div><div class="wall-name">— ${escapeHtml(it.name)}</div></div>`).join('');
+        return `<div class="wall-lane"><div class="wall-track ${li % 2 ? 'rev' : ''}" style="animation-duration:${dur}s">${one}${one}</div></div>`;
+      }).join('');
+    }
+    function openWallWindow() {
+      if (!isAdminAuthorized) { showToast('⚠️ 僅管理員可開啟'); return; }
+      if (!window.location.protocol.startsWith('http')) { showToast('請在正式網址（https）開啟，預覽環境無法彈出彈幕牆視窗', 4500); return; }
+      const u = new URL(window.location.href);
+      u.search = '?wall=1';
+      u.hash = '';
+      const w = window.open(u.toString(), 'Xmas2026WallWindow', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
+      if (!w) { showToast('瀏覽器擋住了彈出視窗，請允許此網站的彈出視窗'); return; }
+      showToast('💬 已彈出彈幕牆視窗，拖到第二螢幕後按「⛶ 進入全螢幕」');
+    }
+    if (isWallMode) window.addEventListener('DOMContentLoaded', () => { renderWallStage(); setInterval(renderWallStage, 3000); });
+
     function getApprovedDanmaku() {
       const approved = JSON.parse(localStorage.getItem(APPROVED_DANMAKU_KEY) || '[]');
       return approved;
     }
 
     function renderDanmakuWall() {
+      if (isWallMode) renderWallStage();
       const list = getApprovedDanmaku();
       const half = Math.ceil(list.length / 2);
       const row1 = list.slice(0, half);
