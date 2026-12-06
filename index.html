@@ -2218,6 +2218,7 @@
           <div class="flex items-center justify-between">
             <h5 class="text-sm font-black text-sky-950">🛡️ 心得與感謝彈幕審核佇列（核准後才跳上公開彈幕）</h5>
             <span id="admin-pending-summary" class="text-xs font-bold text-sky-800">待審核：0 則</span>
+            <button id="danmaku-auto-btn" onclick="toggleDanmakuAuto()" class="ml-2 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-black text-white shadow"></button>
             <button onclick="openWallWindow()" class="ml-2 rounded-lg bg-rose-700 px-2.5 py-1 text-[11px] font-black text-white shadow hover:bg-rose-800">💬 彈出彈幕牆大螢幕</button>
           </div>
           <div id="admin-pending-list" class="mt-3 space-y-2"></div>
@@ -6682,6 +6683,7 @@
         applyMusicFromServer(live.music);
         applyMandatoryFromServer(live.mandatory === undefined ? undefined : live.mandatory);
         applyDanmakuFromServer(live.danmaku);
+        if (typeof live.danmakuAuto === 'boolean') { danmakuAuto = live.danmakuAuto; updateDanmakuAutoBtn(); }
         applyPptRemoteFromServer(live.pptRemote === undefined ? undefined : live.pptRemote);
         applyPhotosFromServer(live.photosV);
         applyTimelineFromServer(live.timeline);
@@ -7307,7 +7309,7 @@
       { n: 3, place: '羅浮國小 4F 活動中心、青年場地', all: '12/06 增加加拉教會幫忙清潔。', churches: ['加拉'] },
       { n: 4, place: '羅浮高中', rows: [
         { area: '操場', churches: ['巴陵', '頭角', '羅浮', '哈凱'], note: '活動進行間，請教會隨時留意垃圾是否已滿，並隨時做好分類後，並送至大會垃圾集中場所。' },
-        { area: '1F 穿堂、走廊（禮物擺放區、校門口）', churches: ['高義', '高遶'], note: '本區域部分需掃地' },
+        { area: '1F 穿堂、走廊（禮物擺放區、校門口）', churches: ['高義', '高邊'], note: '本區域部分需掃地' },
         { area: '1F 廁所', churches: ['可愛', '鐵立庫'], note: '活動進行間，請教會輪流清潔。' },
         { area: '垃圾（分類）', churches: ['三民', '哈嘎灣', '爺亨', '嘎拉賀'], note: '請將垃圾帶至指定場所進行分類，後請按主責同工陳惠民牧師／楊誠淨長老（奎輝教會）指示，請教會派員隨貨車將垃圾載至區公所指定放置處。' }
       ] }
@@ -8960,7 +8962,7 @@
       lanesEl.innerHTML = lanes.map((items, li) => {
         let cards = items.slice();
         while (cards.length < 5) cards = cards.concat(items); // 每排至少 5 張，避免出現空白
-        const dur = Math.max(70, cards.length * 14) + li * 10; // 速度放慢
+        const dur = Math.max(140, cards.length * 28) + li * 15; // 速度放慢
         const one = cards.map(it => `<div class="wall-card"><div class="wall-text">「${escapeHtml(it.text)}」</div><div class="wall-name">— ${escapeHtml(it.name)}</div></div>`).join('');
         return `<div class="wall-lane"><div class="wall-track ${li % 2 ? 'rev' : ''}" style="animation-duration:${dur}s">${one}${one}</div></div>`;
       }).join('');
@@ -9022,9 +9024,27 @@
       if (t2) t2.innerHTML = buildTrackHtml(row2);
     }
 
+
+    /* ==================== 祝福彈幕：免審核開關 ==================== */
+    let danmakuAuto = true;
+    function updateDanmakuAutoBtn() {
+      const b = document.getElementById('danmaku-auto-btn');
+      if (!b) return;
+      b.textContent = danmakuAuto ? '✅ 免審核：開（留言直接上牆）' : '🛡️ 免審核：關（需審核後上牆）';
+      b.className = 'rounded-lg px-2.5 py-1 text-[11px] font-black text-white shadow ' + (danmakuAuto ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-gray-600 hover:bg-gray-700');
+    }
+    async function toggleDanmakuAuto() {
+      const next = !danmakuAuto;
+      const res = await apiPost({ action: 'setDanmakuAuto', adminPasscode: sessionStorage.getItem(ADMIN_CODE_SESSION_KEY), on: next });
+      if (res && res.ok) { danmakuAuto = !!res.auto; updateDanmakuAutoBtn(); showToast(danmakuAuto ? '✅ 已開啟免審核：新留言會直接上牆' : '🛡️ 已關閉免審核：新留言需要你審核'); }
+      else showToast('設定失敗：' + ((res && res.error) || '連線失敗（請確認 Code.gs 已重新部署）'));
+    }
+    window.addEventListener('DOMContentLoaded', updateDanmakuAutoBtn);
+
     let reflectionBusy = false;
     async function submitReflection(e) {
       e.preventDefault();
+      let reflectionApproved = false;
       const name = document.getElementById('ref-name').value.trim();
       const text = document.getElementById('ref-text').value.trim();
       if (!name || !text || reflectionBusy) return;
@@ -9039,10 +9059,12 @@
           showToast('⚠️ 送出失敗，請確認網路後再試一次（留言內容已保留）');
           return;
         }
+        reflectionApproved = res.item.status === 'approved';
         const mine = myDanmaku();
         mine.unshift({ id: res.item.id, ts: Date.now() });
         try { localStorage.setItem(MY_DANMAKU_KEY, JSON.stringify(mine.slice(0, 20))); } catch (err) {}
         if (isAdminAuthorized) refreshDanmakuAdmin();
+        if (res.item.status === 'approved') setTimeout(() => { try { pollLiveState({ force: true }); } catch (e) {} }, 800);
       } else {
         const pending = JSON.parse(localStorage.getItem(PENDING_DANMAKU_KEY) || '[]');
         pending.unshift({ id: 'p_' + Date.now(), name, text, time: timeStr });
@@ -9053,7 +9075,7 @@
       updateCharCount();
       renderPendingModeration();
       broadcastSync('DANMAKU_UPDATE', {});
-      showToast('📨 已送出！待聖誕老人工作室管理者審核通過後即會登上祝福彈幕');
+      showToast(reflectionApproved ? '🎉 已送出！你的祝福馬上登上彈幕牆' : '📨 已送出！待聖誕老人工作室管理者審核通過後即會登上祝福彈幕');
     }
 
     function renderPendingModeration() {
